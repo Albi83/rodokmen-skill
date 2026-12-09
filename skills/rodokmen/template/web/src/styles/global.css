@@ -31,12 +31,12 @@ img { max-width: 100%; height: auto; }
 .site-header nav a { color: #e8dccb; text-decoration: none; font-size: 0.95rem; padding: 0.15rem 0; border-bottom: 2px solid transparent; }
 .site-header nav a:hover, .site-header nav a[aria-current='page'] { color: #fff; border-bottom-color: #efb45f; }
 
-main { max-width: 1040px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+main { max-width: 1400px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }   /* stejná šířka jako úvod; užší okno stránku zúží samo */
 main.wide { max-width: 1400px; }
 main.wider { max-width: none; }   /* mapa: přes celou šířku okna (Česko a Slovensko jsou široké); text drží .lead/.prose */
 .site-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem; border-top: 1px solid var(--line); }
 
-.lead { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }
+.lead { font-size: 1.1rem; color: var(--muted); max-width: 56rem; }
 .muted { color: var(--muted); }
 .small { font-size: 0.88rem; }
 .crumbs { font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.2rem 0.4rem; }
@@ -99,7 +99,7 @@ th { font-weight: 600; color: #5a4632; background: #f6f0e6; }
 .stats strong { display: block; font: 1.8rem var(--serif); color: #3b2e22; }
 
 .line-card { border-top: 6px solid var(--c); }
-.prose { max-width: 46rem; }
+.prose { max-width: 56rem; }   /* sloupec dlouhého textu – širší řádky se špatně čtou */
 .prose p { margin: 0.6rem 0; }
 .docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; }
 .docs figure { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; }
@@ -182,7 +182,7 @@ main.full { max-width: none; padding: 0; }
 }
 
 /* "what next" box at the end of a page */
-.next-step { max-width: 46rem; margin: 2.5rem 0 1rem; padding: 1.1rem 1.3rem; background: var(--accent-soft); border-left: 4px solid #e0952f; border-radius: 8px; }
+.next-step { max-width: 56rem; margin: 2.5rem 0 1rem; padding: 1.1rem 1.3rem; background: var(--accent-soft); border-left: 4px solid #e0952f; border-radius: 8px; }
 .next-step p { margin: 0.3rem 0; }
 .next-step .btn { margin: 0.4rem 0.4rem 0 0; }
 
