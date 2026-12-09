@@ -1,0 +1,163 @@
+{
+  "nadpis": "Doby, které prožili",
+  "uvod": [
+    "Matriky říkají, kdy se kdo narodil, vzal a zemřel. Tady je to, co se kolem toho dělo v českých zemích – a kdo z rodiny to zažil."
+  ],
+  "jak_cist": "U každé doby je dole seznam, kdo z rodiny tehdy žil a kolik mu bylo (počítá se z dat ve stromě, věk s „asi“ je jen přibližný).",
+  "epochy": [
+    {
+      "id": "tereziansko",
+      "nazev": "Tereziánské reformy",
+      "roky": "1742–1780",
+      "barva": "#6e6153",
+      "d": "1760",
+      "perex": "Marie Terezie přichází o většinu Slezska a stát začíná sčítat lidi a domy.",
+      "text": [
+        "Po válkách s Pruskem zůstala Habsburkům jen menší část Slezska. Stát potřeboval vojáky a daně, proto chtěl vědět, kolik má lidí.",
+        "Při soupisu lidu v roce 1770 dostaly domy čísla popisná. Ta jsou dodnes klíčem k matrikám: podle čísla domu se dají najít celé rodiny.",
+        "Školní řád z roku 1774 zavedl povinnou školu pro děti od šesti do dvanácti let, na venkově se ale prosazoval pomalu. Robotní patent z roku 1775 robotu omezil, nezrušil."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "josefinsko",
+      "nazev": "Josef II. a napoleonské války",
+      "roky": "1781–1815",
+      "barva": "#7a5a3a",
+      "d": "1795",
+      "perex": "Josef II. ruší nevolnictví a povoluje evangelíky; matriky se stávají státní evidencí.",
+      "text": [
+        "Roku 1781 vydal Josef II. toleranční patent, který povolil luterány, kalvinisty a pravoslavné, a patent, který zrušil nevolnictví: poddaní se smějí stěhovat a ženit bez svolení vrchnosti.",
+        "Od roku 1784 vedou faráři matriky jako státní evidenci v předepsaných sloupcích. Proto jsou zápisy od té doby úplnější a přehlednější.",
+        "Napoleonské války přinesly odvody, ubytování vojsk a v roce 1805 bitvu u Slavkova. Roku 1811 zbankrotoval stát a peníze ztratily většinu hodnoty."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "predbrezen",
+      "nazev": "Předbřeznová doba",
+      "roky": "1816–1847",
+      "barva": "#4f6b4a",
+      "d": "1830",
+      "perex": "Klidná léta pod Metternichem, první cholera a hladové roky na konci.",
+      "text": [
+        "Patent z roku 1817 nařídil nový katastr. Při jeho měření (v Čechách a na Moravě zhruba 1824 až 1843) vznikly mapy stabilního katastru, na kterých jsou vidět domy i pole jednotlivých hospodářů.",
+        "V letech 1831 a 1832 přišla do českých zemí poprvé cholera.",
+        "Neúroda a choroba brambor v letech 1845 až 1847 přinesly drahotu a hlad."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "robota",
+      "nazev": "Konec roboty",
+      "roky": "1848–1865",
+      "barva": "#8a5a2b",
+      "d": "1855",
+      "perex": "Revoluční rok 1848 ruší poddanství a robotu; vznikají obce, jak je známe.",
+      "text": [
+        "Zákonem ze září 1848 skončilo poddanství a robota. Sedláci se stali vlastníky půdy, za kterou ale platili výkupné. Domkáři a podruzi půdu nezískali.",
+        "Od roku 1850 spravují obce zvolení starostové a vznikají okresy a soudy místo panských úřadů.",
+        "Roku 1857 proběhlo první sčítání lidu po novém způsobu, se jménem a rokem narození každého obyvatele."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "skola",
+      "nazev": "Válka, škola a železnice",
+      "roky": "1866–1889",
+      "barva": "#3e6488",
+      "d": "1875",
+      "perex": "Prusko-rakouská válka a cholera, povinná osmiletá škola a první vlaky na venkově.",
+      "text": [
+        "V létě 1866 prošla českými zeměmi prusko-rakouská válka a vojsko s sebou přineslo choleru.",
+        "Říšský školní zákon z roku 1869 zavedl povinnou školní docházku od šesti do čtrnácti let.",
+        "Sčítání lidu z let 1869 a 1880 zapisuje obyvatele po domech, s datem a místem narození. Železnice se v této době dostává i do menších měst."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "prumysl",
+      "nazev": "Továrny a cesta za mořem",
+      "roky": "1890–1913",
+      "barva": "#2f5d6b",
+      "d": "1900",
+      "perex": "Lidé odcházejí z vesnic do továren, do měst a za moře.",
+      "text": [
+        "Továrny, doly a železárny potřebují dělníky. Mnoho lidí z venkova odchází za prací do měst nebo do Ameriky.",
+        "Od roku 1907 volí do říšské rady všichni muži starší 24 let se stejnou vahou hlasu."
+      ],
+      "obrazky": [],
+      "zdroje": []
+    },
+    {
+      "id": "valka",
+      "nazev": "Velká válka",
+      "roky": "1914–1918",
+      "barva": "#7a2f2f",
+      "d": "1916",
+      "perex": "Mobilizace, fronta a hlad doma.",
+      "text": [
+        "Rakousko-Uhersko vyhlásilo 28. července 1914 válku Srbsku a během pár dní mobilizovalo muže do zhruba 50 let.",
+        "Doma chybí muži, koně i jídlo; potraviny jsou na lístky. Padlé a raněné otiskují seznamy ztrát."
+      ],
+      "obrazky": [],
+      "zdroje": [],
+      "od": "1914-07-28"
+    },
+    {
+      "id": "republika",
+      "nazev": "První republika",
+      "roky": "1918–1938",
+      "barva": "#3f7d4a",
+      "d": "1928",
+      "perex": "Vzniká Československo; pozemková reforma, krize a Mnichov.",
+      "text": [
+        "28. října 1918 vzniklo Československo. Pozemková reforma od roku 1919 rozdělila část velkých statků mezi malé hospodáře.",
+        "Hospodářská krize po roce 1929 přinesla nezaměstnanost. Na podzim 1938 přišlo po mnichovské dohodě pohraničí k Německu."
+      ],
+      "obrazky": [],
+      "zdroje": [],
+      "od": "1918-10-28"
+    },
+    {
+      "id": "valka2",
+      "nazev": "Okupace a válka",
+      "roky": "1939–1945",
+      "barva": "#4a4a56",
+      "d": "1942",
+      "perex": "Protektorát, nucené práce a osvobození.",
+      "text": [
+        "15. března 1939 obsadila německá armáda zbytek českých zemí a vznikl Protektorát Čechy a Morava.",
+        "Mladí lidé byli posíláni na práci do Říše. Válka skončila v květnu 1945."
+      ],
+      "obrazky": [],
+      "zdroje": [],
+      "od": "1939-03-15"
+    },
+    {
+      "id": "po",
+      "nazev": "Po válce",
+      "roky": "1945–1969",
+      "barva": "#9a6a12",
+      "d": "1955",
+      "perex": "Vysídlení Němců, únor 1948, družstva a zestátnění.",
+      "text": [
+        "V letech 1945 a 1946 bylo z Československa vysídleno většinové německé obyvatelstvo; do pohraničí se stěhovali noví lidé.",
+        "Po únoru 1948 převzali moc komunisté. Soukromé podniky byly zestátněny a od roku 1949 vznikala jednotná zemědělská družstva."
+      ],
+      "obrazky": [],
+      "zdroje": [],
+      "od": "1945-05-09"
+    }
+  ],
+  "obrazky": {},
+  "zdroje": [
+    "Obecné dějiny českých zemí; doplň prameny ke svým obcím (kroniky, weby obcí, archivy)."
+  ],
+  "_poznamka": "Texty dob z webu Matrika (lunashirley/rodokmen-matrika, MIT). Pro Clauda: doplň obce, kroniky a zdroje podle rodiny; id a pořadí dob můžeš měnit, roky ve tvaru RRRR–RRRR."
+}

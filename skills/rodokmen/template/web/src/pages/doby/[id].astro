@@ -1,0 +1,54 @@
+---
+// Jedna doba: text o tom, co se dělo, kdo z předků tehdy žil (podle rodů, s věkem v roce doby) a rodinné události.
+import Base from '../../layouts/Base.astro';
+import '../../styles/doby.css';
+import { href } from '../../lib/data.js';
+import { ERAS, byLine, EVENT_WORD, EVENT_SIGN, lineColor } from '../../lib/doby.js';
+
+export function getStaticPaths() {
+  return ERAS.map((e) => ({ params: { id: e.id } }));
+}
+const { id } = Astro.params;
+const i = ERAS.findIndex((e) => e.id === id);
+const e = ERAS[i];
+const prev = ERAS[i - 1], next = ERAS[i + 1];
+---
+<Base title={e.name} wide>
+  <p class="small"><a href="/doby/">← Doby a události</a></p>
+  <div class="doba-detail" style={`--doba:${e.color}`}>
+    <h1>{e.name} <span class="doba-roky">{e.roky}</span></h1>
+    <p class="lead">{e.perex}</p>
+    <div class="prose">{e.text.map((t) => <p>{t}</p>)}</div>
+    {e.sources.length > 0 && <p class="small muted">Zdroje: {e.sources.map((s, k) => <>{k > 0 && '; '}{s.url ? <a href={s.url}>{s.t}</a> : s.t}</>)}</p>}
+
+    <h2>Kdo z rodiny tehdy žil</h2>
+    {e.alive.length === 0 ? <p class="muted">Z této doby zatím nikoho z předků neznáme.</p> : <>
+      <p class="small muted">Věk v roce {e.y}. „asi“ = rok narození nebo úmrtí neznáme přesně.</p>
+      <div class="doba-groups">
+        {byLine(e.alive).map((g) => (
+          <section class="doba-group">
+            <h3><i style={`background:${g.color}`}></i>{g.name} <span class="muted">{g.people.length}</span></h3>
+            <ul>
+              {g.people.map((x) => <li><a href={href.person(x.slug)}>{x.name}</a> <span class="muted">{x.approx ? 'asi ' : ''}{x.age} let · {x.years}</span></li>)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>}
+
+    {e.events.length > 0 && <>
+      <h2>Co se v rodině stalo ({e.roky})</h2>
+      <ul class="doba-events">
+        {e.events.map((x) => (
+          <li><span class="doba-y">{x.y}</span><span class={`doba-sign t-${x.t}`} title={EVENT_WORD[x.t]}>{EVENT_SIGN[x.t]}</span>
+            <span><i class="doba-dot" style={`background:${lineColor(x.line)}`}></i><a href={href.person(x.slug)}>{x.name}</a> <span class="muted">{x.text.replace(/^\S+\s*/, '')}</span></span></li>
+        ))}
+      </ul>
+    </>}
+
+    <nav class="doba-pn">
+      {prev ? <a href={`/doby/${prev.id}/`}>← {prev.name}</a> : <span></span>}
+      {next ? <a href={`/doby/${next.id}/`}>{next.name} →</a> : <span></span>}
+    </nav>
+  </div>
+</Base>

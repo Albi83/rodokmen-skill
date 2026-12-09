@@ -1,0 +1,58 @@
+---
+// Doby a události: pás období přes staletí, pod ním karta každé doby s tím, kdo z předků tehdy žil (a kolik mu bylo)
+// a co se v rodině v té době stalo. Texty dob v src/lib/doby.json (z webu Matrika), výpočty v src/lib/doby.js.
+import Base from '../../layouts/Base.astro';
+import '../../styles/doby.css';
+import { href } from '../../lib/data.js';
+import { ERAS, FIRST, LAST, intro, howTo, title, byLine } from '../../lib/doby.js';
+
+const width = (e) => ((e.b - e.a + 1) / (LAST - FIRST + 1)) * 100;
+const ticks = [];
+for (let y = Math.ceil(FIRST / 50) * 50; y <= LAST; y += 50) ticks.push(y);
+const count = (e, t) => e.events.filter((x) => x.t === t).length;
+---
+<Base title="Doby a události" wide>
+  <h1>{title}</h1>
+  {intro.map((t) => <p class="lead">{t}</p>)}
+  {howTo && <p class="small muted">{howTo}</p>}
+
+  <div class="doby-band" aria-label="Období">
+    {ERAS.map((e) => (
+      <a class="doby-seg" href={`/doby/${e.id}/`} style={`flex-basis:${width(e).toFixed(2)}%;background:${e.color}`} title={`${e.name} (${e.roky})`}>
+        <span>{e.name}</span>
+      </a>
+    ))}
+  </div>
+  <div class="doby-ticks" aria-hidden="true">
+    {ticks.map((y) => <span style={`left:${(((y - FIRST) / (LAST - FIRST + 1)) * 100).toFixed(2)}%`}>{y}</span>)}
+  </div>
+
+  <ol class="doby-list">
+    {ERAS.map((e) => (
+      <li class="doba-card" style={`--doba:${e.color}`}>
+        <div class="doba-head">
+          <h2><a href={`/doby/${e.id}/`}>{e.name}</a></h2>
+          <span class="doba-roky">{e.roky}</span>
+        </div>
+        <p class="doba-perex">{e.perex}</p>
+        <p class="doba-rodina small">
+          {e.alive.length ? <>V roce {e.y} žilo <b>{e.alive.length}</b> předků.</> : <>V roce {e.y} zatím nikoho z předků neznáme.</>}
+          {e.events.length > 0 && <> V rodině: {count(e, 'b')} narození, {count(e, 'm')} sňatků, {count(e, 'd')} úmrtí.</>}
+        </p>
+        {e.alive.length > 0 && (
+          <div class="doba-lines">
+            {byLine(e.alive).map((g) => (
+              <span class="doba-line"><i style={`background:${g.color}`}></i>{g.name}: {g.people.length}</span>
+            ))}
+          </div>
+        )}
+        {e.alive.length > 0 && (
+          <p class="doba-who small">
+            {e.alive.slice(0, 8).map((x, i) => <>{i > 0 && ', '}<a href={href.person(x.slug)}>{x.name}</a> <span class="muted">({x.approx ? 'asi ' : ''}{x.age} let)</span></>)}
+            {e.alive.length > 8 && <> … <a href={`/doby/${e.id}/`}>všech {e.alive.length}</a></>}
+          </p>
+        )}
+      </li>
+    ))}
+  </ol>
+</Base>
