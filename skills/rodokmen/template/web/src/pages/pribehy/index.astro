@@ -1,17 +1,50 @@
 ---
+// Příběhy: rozcestník – za každý rod jedna karta s jeho příběhem (nebo „zatím nenapsáno“ a odkaz na data rodu),
+// pod nimi zajímavosti a rodinné dokumenty. Příběhy v lib/stories.js (hlavní + web.json → pribehy_rodu).
 import Base from '../../layouts/Base.astro';
-import { docs, config, lineByK, href } from '../../lib/data.js';
-import { Content, frontmatter } from '../../generated/pribeh.md';
-const line = lineByK[config.pribeh?.rod ?? 8];
+import { docs, lines, people, href } from '../../lib/data.js';
+import { storyByK } from '../../lib/stories.js';
+
+const list = Object.values(lines).sort((a, b) => a.k - b.k);
+const groups = [['Po otci', list.filter((l) => l.k < 12)], ['Po matce', list.filter((l) => l.k >= 12)]].filter((g) => g[1].length);
+// bez rodů (LINES ještě nejsou) aspoň samotné příběhy
+const loose = list.length ? [] : Object.values(storyByK);
+const written = Object.keys(storyByK).length;
 ---
-<Base title={frontmatter.title}>
-  <p class="crumbs">{line && <><a href={href.line(line.slug)}>rod {line.name}</a> · </>}<a href="/zajimavosti/">další zajímavosti</a></p>
-  <h1>{frontmatter.title}</h1>
-  {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
-  <div class="prose"><Content /></div>
+<Base title="Příběhy">
+  <h1>Příběhy</h1>
+  <p class="lead">Za každý z {list.length ? `${list.length} rodů` : 'rodů'} jeden příběh – odkud rod přišel, čím se živil a co ho potkalo.{' '}
+    {list.length > 0 && <>Napsané jsou zatím {written} z {list.length}; ostatní přibudou, jak bude hledání pokračovat.</>}</p>
+
+  {groups.map(([title, ls]) => (
+    <section>
+      <h2>{title}</h2>
+      <div class="pr-cards">
+        {ls.map((l) => {
+          const s = storyByK[l.k];
+          return (
+            <article class={`pr-card${s ? '' : ' pr-none'}`} style={`--c:${l.color}`}>
+              <p class="pr-line"><a href={href.line(l.slug)}>{l.name}</a> <span class="muted small">· {people[l.root]?.name}</span></p>
+              {s ? <>
+                <h3><a href={s.href}>{s.title}</a></h3>
+                {s.lead && <p class="small">{s.lead}</p>}
+                <a class="pr-go" href={s.href}>Číst příběh →</a>
+              </> : <>
+                <p class="muted small">Příběh se teprve píše. Zatím se můžete podívat, koho z rodu známe.</p>
+                <a class="pr-go" href={href.line(l.slug)}>Data rodu {l.name} →</a>
+              </>}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  ))}
+  {loose.length > 0 && <div class="pr-cards">{loose.map((s) => (
+    <article class="pr-card"><h3><a href={s.href}>{s.title}</a></h3>{s.lead && <p class="small">{s.lead}</p>}<a class="pr-go" href={s.href}>Číst příběh →</a></article>
+  ))}</div>}
 
   <div class="next-step">
-    <p><strong>Chcete víc?</strong> Další objevy z rodokmenu najdete v zajímavostech.</p>
+    <p><strong>Chcete víc?</strong> Drobné objevy z matrik – svatby, řemesla, kuriozity – jsou v zajímavostech.</p>
     <a class="btn" href="/zajimavosti/">Zajímavosti z rodokmenu →</a>
   </div>
 
@@ -26,3 +59,17 @@ const line = lineByK[config.pribeh?.rod ?? 8];
     </>
   )}
 </Base>
+
+<style>
+  .pr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .9rem; }
+  .pr-card { display: flex; flex-direction: column; gap: .35rem; background: var(--paper); border: 1px solid var(--line); border-top: 6px solid var(--c, var(--accent));
+    border-radius: var(--radius); padding: .8rem 1rem 1rem; }
+  .pr-card h3 { margin: 0; font-size: 1.3rem; }
+  .pr-card h3 a { color: inherit; text-decoration: none; }
+  .pr-card h3 a:hover { color: var(--accent); }
+  .pr-card p { margin: 0; }
+  .pr-line { font-size: .85rem; font-weight: 600; }
+  .pr-line a { color: inherit; }
+  .pr-go { margin-top: auto; padding-top: .4rem; font-weight: 600; font-size: .9rem; }
+  .pr-none { background: transparent; border-style: dashed; border-top-style: solid; }
+</style>

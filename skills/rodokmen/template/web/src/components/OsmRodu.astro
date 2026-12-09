@@ -3,14 +3,11 @@
 // portrét (fotka jen té osoby z docs) nebo monogram, nejstarší stopa rodu (obec a rok z events) a odkaz na příběh rodu.
 // Příběh: hlavní příběh (web.json → pribeh.rod) a další v web.json → pribehy_rodu: [{"rod": 12, "odkaz", "nazev"}].
 // Podle úvodní stránky webu Matrika (lunashirley/rodokmen-matrika, MIT).
-import { lines, people, docs, config, href } from '../lib/data.js';
+import { lines, people, docs, href } from '../lib/data.js';
 import site from '../data/site.json';
-import { frontmatter as pribeh } from '../generated/pribeh.md';
+import { storyByK as stories } from '../lib/stories.js';
 
 const placeName = Object.fromEntries(site.places.map((p) => [p.slug, p.name]));
-const stories = {};
-if (config.maPribeh) stories[config.pribeh?.rod ?? 8] = { href: '/pribehy/', title: pribeh.title };
-for (const s of config.pribehy_rodu ?? []) if (s?.rod && s?.odkaz) stories[s.rod] = { href: s.odkaz, title: s.nazev || 'Příběh rodu' };
 
 const initials = (name) => name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const cards = Object.values(lines).sort((a, b) => a.k - b.k).map((l) => {

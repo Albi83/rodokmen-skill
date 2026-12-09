@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import PersonLink from '../../components/PersonLink.astro';
 import Record from '../../components/Record.astro';
 import { lines, people, hypotheses, href, genName, statusClass, lineByK } from '../../lib/data.js';
+import { storyByK } from '../../lib/stories.js';
 
 export function getStaticPaths() {
   return Object.keys(lines).map((slug) => ({ params: { slug } }));
@@ -16,6 +17,7 @@ const partnerLine = lineByK[l.k ^ 1];
   <p class="crumbs"><a href="/rody/">Rody</a></p>
   <h1><span style={`display:inline-block;width:.8em;height:.8em;border-radius:50%;background:${l.color};margin-right:.3em`}></span>{l.name}</h1>
   <p class="lead">{l.desc}</p>
+  {storyByK[l.k] && <p><a class="btn" href={storyByK[l.k].href}>Přečíst {storyByK[l.k].title.replace(/^P/, 'p')} →</a></p>}
   <p>Rod začíná u <PersonLink slug={l.root} /> ({people[l.root].rel}).
     {partnerLine && people[l.root].spouse && (
       <>{people[l.root].sex === 'M' ? ' Jeho manželka ' : ' Její manžel '}<PersonLink slug={people[l.root].spouse} /> je výchozí osobou

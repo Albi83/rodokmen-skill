@@ -1,11 +1,12 @@
 ---
 import '../styles/global.css';
 import { config } from '../lib/data.js';
+import { hasStories } from '../lib/stories.js';
 const siteName = config.nazev || 'Rodokmen';
 const { title, description = config.popis || siteName, wide = false, wider = false, full = false } = Astro.props;
 const path = Astro.url.pathname;
 const groups = [
-  [['/', 'Úvod'], ...(config.maPribeh ? [['/pribehy/', config.pribeh?.menu || 'Příběh rodu']] : []), ['/zajimavosti/', 'Zajímavosti']],
+  [['/', 'Úvod'], ...(hasStories ? [['/pribehy/', 'Příběhy']] : []), ['/zajimavosti/', 'Zajímavosti']],
   [['/rody/', 'Rody'], ['/mista/', 'Místa'], ['/doby/', 'Doby'], ['/kalendar/', 'Kalendář'], ['/mapa/', 'Mapa'], ['/vejir/', 'Vějíř'], ['/predci/', 'Předci'], ['/zapisy/', 'Zápisy'], ['/hledame/', 'Co hledáme']],
   [['/hledat/', 'Hledat']],
 ];
