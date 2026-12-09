@@ -9,7 +9,7 @@ const { title, description = config.popis || siteName, wide = false, wider = fal
 const path = Astro.url.pathname;
 const groups = [
   [['/', 'Úvod'], ...(hasStories ? [['/pribehy/', 'Příběhy']] : []), ['/zajimavosti/', 'Zajímavosti']],
-  [['/rody/', 'Rody'], ['/predci/', 'Předci'], ['/vejir/', 'Vějíř'], ...(maCasovouOsu ? [['/casova-osa/', 'Časová osa']] : []), ['/jmena/', 'Jména'], ...(maStatistiky ? [['/statistiky/', 'Statistiky']] : [])],
+  [['/rody/', 'Rody'], ['/predci/', 'Předci'], ['/strom/', 'Strom'], ['/vejir/', 'Vějíř'], ...(maCasovouOsu ? [['/casova-osa/', 'Časová osa']] : []), ['/jmena/', 'Jména'], ...(maStatistiky ? [['/statistiky/', 'Statistiky']] : [])],
   [['/mista/', 'Místa'], ['/mapa/', 'Mapa'], ['/doby/', 'Doby'], ['/kalendar/', 'Kalendář']],
   [['/zapisy/', 'Zápisy'], ['/hledame/', 'Co hledáme']],
   [['/hledat/', 'Hledat']],
