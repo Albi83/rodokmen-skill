@@ -30,8 +30,8 @@ for (const p of Object.values(people)) {
 const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
 ---
 <Base title="Strom" wide>
-  <h1>Strom</h1>
-  <p class="lead">Klikněte na kohokoli a strom se přelistuje na něj. Ve <strong>vývodu</strong> vidíte jeho předky, v <strong>rozrodu</strong> jeho děti a vnoučata. Druhým kliknutím na vybranou osobu otevřete její stránku.</p>
+  <h1 class="st-h1">Strom</h1>
+  <p class="lead st-lead">Klikněte na kohokoli a strom se přelistuje na něj. Ve <strong>vývodu</strong> vidíte jeho předky, v <strong>rozrodu</strong> jeho děti a vnoučata. Druhým kliknutím na vybranou osobu otevřete její stránku.</p>
 
   <div class="st-bar">
     <div class="st-mode" role="group" aria-label="Pohled">
@@ -157,11 +157,21 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     document.querySelectorAll<HTMLButtonElement>('.st-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
     document.querySelector<HTMLButtonElement>('.st-home')!.hidden = focus === root;
   }
+  // Vývod zabere výšku okna pod lištami (bez posouvání stránky), ale nejméně tolik, aby se karty vešly.
+  function fitHeight() {
+    const box = view.querySelector<HTMLElement>('.vy'); if (!box) return;
+    const stage = view.parentElement!, cs = getComputedStyle(stage);
+    const top = stage.getBoundingClientRect().top + scrollY;
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+    const G = +getComputedStyle(box).getPropertyValue('--gens');
+    const min = (2 ** (G - 1)) * (innerWidth < 760 ? 58 : 46);
+    box.style.height = Math.max(min, innerHeight - top - pad - 16) + 'px';
+  }
   function render() {
     view.innerHTML = mode === 'vyvod' ? vyvod() : rozrod();
     view.dataset.mode = mode;
     chrome();
-    if (mode === 'vyvod') requestAnimationFrame(vyLines);
+    if (mode === 'vyvod') { fitHeight(); requestAnimationFrame(vyLines); }
   }
 
   /* ---------- přelistování ---------- */
@@ -206,11 +216,13 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   }
   addEventListener('popstate', fromHash);
   let w = innerWidth;
-  addEventListener('resize', () => { if ((innerWidth < 760) !== (w < 760)) render(); else if (mode === 'vyvod') vyLines(); w = innerWidth; });
+  addEventListener('resize', () => { if ((innerWidth < 760) !== (w < 760)) render(); else if (mode === 'vyvod') { fitHeight(); vyLines(); } w = innerWidth; });
   fromHash();
 </script>
 
 <style is:global>
+  /* nízká obrazovka (notebook): úvodní text pryč, ať se strom vejde bez posouvání */
+  @media (max-height: 820px) and (min-width: 761px) { .st-lead { display: none; } .st-h1 { margin-bottom: .2rem; } }
   .st-bar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin: 1rem 0 .4rem; }
   .st-mode { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--paper); }
   .st-mode button, .st-home { font: inherit; border: 0; background: none; padding: .4rem 1rem; cursor: pointer; color: var(--ink); }
@@ -242,7 +254,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   /* vývod: sloupec dětí, pak generace; každá generace má 2^g stejně vysokých míst */
   .vy { position: relative; display: grid; grid-template-columns: minmax(7rem, .7fr) repeat(var(--gens), minmax(9.5rem, 1fr)); column-gap: 2.2rem; min-width: 46rem; }
   .vy-kids { display: flex; flex-direction: column; justify-content: center; gap: .5rem; z-index: 1; }
-  .vy-col { display: flex; flex-direction: column; justify-content: space-around; min-height: 34rem; z-index: 1; }
+  .vy-col { display: flex; flex-direction: column; justify-content: space-around; min-height: 0; z-index: 1; }
   .vy-slot { flex: 1; display: flex; align-items: center; padding: .15rem 0; }
   .vy-col[data-g="3"] .st-card { padding: .25rem .5rem; }
   .vy-col[data-g="3"] .st-lab { display: none; }
@@ -255,7 +267,6 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     .vy .st-lab { font-size: .6rem; }
     .vy-kids { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; margin-bottom: .6rem; }
     .vy-kids .st-card { width: auto; }
-    .vy-col { min-height: 24rem; }
     .st-stage { padding: .6rem; }
   }
 
