@@ -211,3 +211,6 @@ main.full { max-width: none; padding: 0; }
 .card-link:hover::after { opacity: 1; transform: translateX(3px); }
 .card-link h3 { padding-right: 1.4rem; }
 .zijici-pruh { margin: 0; padding: .35rem 1rem; background: #fff3cd; color: #6b4e00; border-bottom: 1px solid #e8d39a; font-size: .85rem; text-align: center; }
+/* Grafické části (strom, časová osa, mapy): nadpis a texty drží šířku stránky, samotný obrázek se na širokém monitoru
+   roztáhne přes celé okno (s okrajem 1 rem). --vw nastavuje Base.astro (šířka okna bez posuvníku). */
+.bleed { width: calc(var(--vw, 100vw) - 2rem); margin-left: calc((100% - var(--vw, 100vw)) / 2 + 1rem); max-width: none; }

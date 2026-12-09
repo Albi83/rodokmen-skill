@@ -25,6 +25,11 @@ const current = (url) => ((url === '/' ? path === '/' : path.startsWith(url)) ? 
     <meta name="description" content={description} />
     <title>{title ? `${title} · ${siteName}` : siteName}</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%235B4A3A'/><path d='M16 8v16M9 14l7-6 7 6' stroke='%23FBF8F2' stroke-width='2.5' fill='none'/></svg>" />
+    <script is:inline>
+      // --vw = šířka okna bez posuvníku; podle ní se grafické části (.bleed) roztáhnou přes celou šířku okna
+      (function () { var d = document.documentElement, f = function () { d.style.setProperty('--vw', d.clientWidth + 'px'); };
+        f(); addEventListener('resize', f); addEventListener('DOMContentLoaded', f); if (window.ResizeObserver) new ResizeObserver(f).observe(d); })();
+    </script>
   </head>
   <body>
     <header class="site-header">

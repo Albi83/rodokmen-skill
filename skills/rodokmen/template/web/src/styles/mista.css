@@ -312,3 +312,4 @@
 .mista .m-tiles image { opacity: .5; filter: grayscale(.55) sepia(.12); }
 .mista .m-osm { position: absolute; right: 4px; bottom: 2px; z-index: 2; font-size: 11px; color: var(--ink-3); background: rgba(255,255,255,.75); padding: 0 4px; border-radius: 3px; }
 .mista .m-osm a { color: inherit; }
+.mista .m-map.bleed { width: calc(var(--vw, 100vw) - 2rem); }

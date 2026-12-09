@@ -39,7 +39,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
         </ul>
       </header>
       {empty ? <p class="lead">Zatím žádné obce s polohou – doplňte je v <code>data/mista.json</code> (<code>tools/mista.py</code>).</p> : <>
-      <div class="m-map m-desk">
+      <div class="m-map m-desk bleed">
         {REGIONS && <div class="m-seg js-only" role="group" aria-label={s.view}>
           <button type="button" data-cl="all" aria-pressed="true">{s.all}</button>
           <button type="button" data-cl="B" aria-pressed="false">{s.B}</button>

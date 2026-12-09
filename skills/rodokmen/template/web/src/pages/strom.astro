@@ -42,7 +42,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   </div>
   <nav class="st-crumbs" aria-label="Cesta k výchozí osobě"></nav>
   <div class="st-info"></div>
-  <div class="st-stage"><div class="st-view"></div></div>
+  <div class="st-stage bleed"><div class="st-view"></div></div>
   <p class="small muted">Barevný proužek = rod. Čárkovaný rámeček = předek, kterého zatím hledáme. Šedé kartičky v rozrodu jsou sourozenci z poznámek – o nich víme jen to, co je v nich napsané.</p>
   <noscript><p class="note">Strom potřebuje zapnutý JavaScript. Všechny osoby najdete i na stránce <a href="/predci/">Předci</a>.</p></noscript>
   <script type="application/json" id="strom-data" set:html={json} />
@@ -158,14 +158,18 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     document.querySelector<HTMLButtonElement>('.st-home')!.hidden = focus === root;
   }
   // Vývod zabere výšku okna pod lištami (bez posouvání stránky), ale nejméně tolik, aby se karty vešly.
+  // Karty mají pevnou velikost, mění se jen mezery mezi nimi: změří se, kolik místa zbývá od horního okraje stromu
+  // po spodek okna, a strom dostane přesně tolik (nejméně tolik, aby se karty vešly bez překryvu).
   function fitHeight() {
     const box = view.querySelector<HTMLElement>('.vy'); if (!box) return;
-    const stage = view.parentElement!, cs = getComputedStyle(stage);
-    const top = stage.getBoundingClientRect().top + scrollY;
-    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2;
+    const stage = view.parentElement!;
     const G = +getComputedStyle(box).getPropertyValue('--gens');
-    const min = (2 ** (G - 1)) * (innerWidth < 760 ? 58 : 46);
-    box.style.height = Math.max(min, innerHeight - top - pad - 16) + 'px';
+    const last = box.querySelector<HTMLElement>(`.vy-col[data-g="${G - 1}"]`);
+    box.style.height = '';
+    const min = last ? last.scrollHeight : 0;                       // všechny karty poslední generace těsně pod sebou
+    const extra = stage.offsetHeight - box.offsetHeight;             // okraje a rámeček kolem stromu (na mobilu i řádek s dítětem)
+    const top = stage.getBoundingClientRect().top + scrollY;
+    box.style.height = Math.max(min, Math.floor(innerHeight - top - extra - 12)) + 'px';
   }
   function render() {
     view.innerHTML = mode === 'vyvod' ? vyvod() : rozrod();
@@ -215,6 +219,9 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     render();
   }
   addEventListener('popstate', fromHash);
+  // po načtení písem a obrázků se hlavička může posunout – výšku stromu spočítat znovu
+  const refit = () => { if (mode === 'vyvod') { fitHeight(); vyLines(); } };
+  document.fonts?.ready.then(refit); addEventListener('load', refit);
   let w = innerWidth;
   addEventListener('resize', () => { if ((innerWidth < 760) !== (w < 760)) render(); else if (mode === 'vyvod') { fitHeight(); vyLines(); } w = innerWidth; });
   fromHash();
