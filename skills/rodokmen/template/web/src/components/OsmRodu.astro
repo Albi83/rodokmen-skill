@@ -54,7 +54,9 @@ const predkuWord = (n) => (n === 1 ? 'předek' : n >= 2 && n <= 4 ? 'předci' : 
 <style>
   .osm { display: grid; gap: 1.2rem; margin-bottom: 1rem; }
   .osm-gt { font-family: var(--sans); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 .5rem; }
-  .osm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: .8rem; }
+  .osm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }   /* 4 rody po otci, 4 po matce */
+  @media (max-width: 1000px) { .osm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .osm-cards { grid-template-columns: 1fr; } }
   .osm-cell { display: flex; flex-direction: column; }
   .osm-card { flex: 1; display: flex; flex-direction: column; gap: .65rem; background: var(--paper); border: 1px solid var(--line); border-top: 6px solid var(--c);
     border-radius: var(--radius); padding: .8rem .9rem .9rem; color: inherit; text-decoration: none; transition: box-shadow .15s, transform .15s; }
