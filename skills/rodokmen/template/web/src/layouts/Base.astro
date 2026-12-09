@@ -45,6 +45,7 @@ const current = (url) => ((url === '/' ? path === '/' : path.startsWith(url)) ? 
         btn.setAttribute('aria-expanded', String(open));
       });
     </script>
+    {config.zijici && <p class="zijici-pruh">Místní náhled: na webu jsou i žijící lidé. Při nasazení na internet se vynechají.</p>}
     <main class={full ? 'full' : wider ? 'wider' : wide ? 'wide' : ''} data-pagefind-body>
       <slot />
     </main>

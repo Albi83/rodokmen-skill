@@ -1,6 +1,9 @@
 // Údaje o životě osob odvozené z textů „faktů“ (* narození, † úmrtí, × sňatek), společné pro stránky Jména a Kalendář.
 // Fakta jsou volný text zapsaný člověkem; tady se čtou jen začátky vět a nic se nedomýšlí.
-import { people, lineByK } from './data.js';
+import { people, lineByK, config } from './data.js';
+
+/** Místní náhled se žijícími (web.json → zijici_lokalne; při nasazení vždy vypnuté, viz export_web.py). */
+export const showLiving = !!config.zijici;
 
 /** Rok sestavení webu (pro odhad, kdo ještě může žít). */
 export const NOW = new Date().getFullYear();
@@ -63,7 +66,7 @@ function birthYearGuess(p) {
 }
 
 /** Slugy osob, které žijí nebo by mohly žít – ty se na stránkách Jména a Kalendář nezobrazují. */
-export const living = new Set(Object.values(people).filter(isLiving).map((p) => p.slug));
+export const living = showLiving ? new Set() : new Set(Object.values(people).filter(isLiving).map((p) => p.slug));
 
 // ---------- kalendář ----------
 

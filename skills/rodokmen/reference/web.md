@@ -33,6 +33,11 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
  "zajimavosti_na_uvodu": [{"nadpis": "Nejstarší předek", "text": "Kovář Jan, asi 1825."}]
 }
 ```
+- **Žijící jen na webu u sebe:** `"zijici_lokalne": true` ve `web.json` ukáže žijící lidi ve všech přehledech (Jména, Kalendář,
+  Časová osa, Statistiky, Doby, Místa, Osm rodů) a nahoře žlutý pruh „Místní náhled“. Platí jen pro `npm run data` u uživatele:
+  nasazení (`nasadit`, `nasadit-cloudflare`, `pripravit-apache`, `deploy-caprover` volají `data -- --nasazeni`) žijící vždy
+  vynechá, ať je přepínač jakkoli. Kdo je žijící: poznámka „Žijící…“, nebo bez úmrtí a narozen v posledních 110 letech
+  (`web/src/lib/zivoty.js`); u předků bez zapsaného úmrtí se zeptej, jestli žijí, a poznámku doplň.
 - `kontakt.jmeno` je ve 3. pádě („Napište Petrovi na …“).
 - **Přihlášení:** otázka, na kterou zná odpověď jen rodina (ne snadno dohledatelná na sociálních sítích).
   Odpověď se porovnává bez diakritiky a velkých písmen a musí obsahovat písmena nebo číslice z latinky (azbuka

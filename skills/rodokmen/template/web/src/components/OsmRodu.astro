@@ -3,7 +3,7 @@
 // portrét (fotka jen té osoby z docs) nebo monogram, nejstarší stopa rodu (obec a rok z events) a odkaz na příběh rodu.
 // Příběh: hlavní příběh (web.json → pribeh.rod) a další v web.json → pribehy_rodu: [{"rod": 12, "odkaz", "nazev"}].
 // Podle úvodní stránky webu Matrika (lunashirley/rodokmen-matrika, MIT).
-import { lines, people, docs, href } from '../lib/data.js';
+import { lines, people, docs, href, config } from '../lib/data.js';
 import site from '../data/site.json';
 import { storyByK as stories } from '../lib/stories.js';
 
@@ -14,7 +14,7 @@ const cards = Object.values(lines).sort((a, b) => a.k - b.k).map((l) => {
   const p = people[l.root];
   const mine = new Set(l.people);
   const first = site.events.filter((e) => mine.has(e.p) && e.y).sort((a, b) => a.y - b.y)[0];
-  const photo = p && !p.living ? (docs ?? []).find((d) => d.people?.length === 1 && d.people[0] === p.slug) : null;
+  const photo = p && (!p.living || config.zijici) ? (docs ?? []).find((d) => d.people?.length === 1 && d.people[0] === p.slug) : null;
   const gens = new Set(Object.values(l.gens ?? {})).size;
   return { l, p, gens, first: first ? { place: placeName[first.pl], y: first.y } : null, photo, story: stories[l.k] };
 });
@@ -37,7 +37,7 @@ const predkuWord = (n) => (n === 1 ? 'předek' : n >= 2 && n <= 4 ? 'předci' : 
                   {photo ? <img class="osm-face" src={`/img/${photo.img}.jpg`} alt="" loading="lazy" /> : <span class="osm-face osm-mono" aria-hidden="true">{p ? initials(p.name) : '?'}</span>}
                   <span>
                     <span class="osm-name">{p?.name ?? 'neznámý'}</span>
-                    <span class="osm-meta">{[p?.rel, p && !p.living ? p.years : ''].filter(Boolean).join(' · ')}</span>
+                    <span class="osm-meta">{[p?.rel, p && (!p.living || config.zijici) ? p.years : ''].filter(Boolean).join(' · ')}</span>
                   </span>
                 </span>
                 {first?.place && <span class="osm-root">Nejstarší stopa: <b>{first.place}</b>, {first.y}</span>}

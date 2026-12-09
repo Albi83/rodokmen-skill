@@ -26,7 +26,8 @@ export const HOUSES_META = ((site as unknown as { houses?: { nadpis?: string; uv
 export const HOUSES: House[] = ((site as unknown as { houses?: { domy?: House[] } }).houses?.domy) ?? [];
 export const personName = (slug: string) => S.people[slug]?.name ?? slug;
 const EVENTS = S.events ?? [];
-const living = (slug: string) => { const p = S.people[slug]; return !p || !!p.living || /Žijící/.test(p.note ?? ''); };
+const SHOW_LIVING = !!(site as unknown as { config?: { zijici?: boolean } }).config?.zijici;   // místní náhled se žijícími
+const living = (slug: string) => { const p = S.people[slug]; return !p || (!SHOW_LIVING && (!!p.living || /Žijící/.test(p.note ?? ''))); };
 
 const cz = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n >= 2 && n <= 4 ? few : many}`;
 const nPeople = (n: number) => cz(n, 'člověk', 'lidé', 'lidí');

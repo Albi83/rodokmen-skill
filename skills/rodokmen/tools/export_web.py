@@ -70,7 +70,7 @@ def strip_comments(md):
 PRIBUZNY = re.compile(r"^\s*(syn|dcera|vnuk|vnučka|bratr|sestra|otec|matka|nevlastní)\b", re.I)
 
 
-def place_events(people, places, mista):
+def place_events(people, places, mista, zijici=False):
     """Kdo byl kdy v které obci (stránka Místa): narození *, sňatek ×, úmrtí † a bydliště s rokem z ostatních údajů.
     Obec se hledá výrazem z mista.json mimo závorky („(fara Kdousov)“ není místo události); u *, ×, † bere první obec,
     u ostatních údajů každou obec ve větě (po středník) s nejbližším rokem za ní. Žijící lidé se nevypisují.
@@ -93,7 +93,7 @@ def place_events(people, places, mista):
 
     out = []
     for p in people.values():
-        if p.get("living") or "Žijící" in (p.get("note") or ""):
+        if not zijici and (p.get("living") or "Žijící" in (p.get("note") or "")):
             continue
         for f in p.get("facts", []):
             if not isinstance(f, str) or not f.strip():
@@ -445,7 +445,11 @@ def main():
         places.append(dict(name=name, slug=slugify(name), lat=e["lat"], lon=e["lon"],
                            lines=[dict(k=k, people=v) for k, v in sorted(byline.items())],
                            years=[min(yrs), max(yrs)] if yrs else None, hypothesis=bool(e.get("hypoteza"))))
-    events = place_events(people, places, jload("mista.json", {}))
+    # Žijící na webu jen při sestavení u sebe (web.json → "zijici_lokalne": true); při nasazení (--nasazeni) vždy bez nich
+    zijici = bool(cfg.get("zijici_lokalne")) and "--nasazeni" not in sys.argv
+    if cfg.get("zijici_lokalne") and not zijici:
+        print("Nasazení: žijící osoby se na web nedávají (zijici_lokalne platí jen pro web u vás v počítači).")
+    events = place_events(people, places, jload("mista.json", {}), zijici)
     houses = house_data(jload("domy.json", {}), jload("dnes_domy.json", {}), slugs, places)
 
     known = [p for p in people.values() if p["k"] > 1]
@@ -460,6 +464,8 @@ def main():
     has_story = os.path.exists(os.path.join(DATA, "pribeh.md"))
     public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
     public_cfg["maPribeh"] = has_story
+    public_cfg["zijici"] = zijici
+    public_cfg.pop("zijici_lokalne", None)
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
                 families=families, records=records, lines=lines, events=events, houses=houses,
                 issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
