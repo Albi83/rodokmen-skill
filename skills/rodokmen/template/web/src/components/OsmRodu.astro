@@ -1,0 +1,77 @@
+---
+// Osm rodů: karta za každého pradědečka a prababičku (předci 8–15) – barva a název rodu, kolik předků a generací,
+// portrét (fotka jen té osoby z docs) nebo monogram, nejstarší stopa rodu (obec a rok z events) a odkaz na příběh rodu.
+// Příběh: hlavní příběh (web.json → pribeh.rod) a další v web.json → pribehy_rodu: [{"rod": 12, "odkaz", "nazev"}].
+// Podle úvodní stránky webu Matrika (lunashirley/rodokmen-matrika, MIT).
+import { lines, people, docs, config, href } from '../lib/data.js';
+import site from '../data/site.json';
+import { frontmatter as pribeh } from '../generated/pribeh.md';
+
+const placeName = Object.fromEntries(site.places.map((p) => [p.slug, p.name]));
+const stories = {};
+if (config.maPribeh) stories[config.pribeh?.rod ?? 8] = { href: '/pribehy/', title: pribeh.title };
+for (const s of config.pribehy_rodu ?? []) if (s?.rod && s?.odkaz) stories[s.rod] = { href: s.odkaz, title: s.nazev || 'Příběh rodu' };
+
+const initials = (name) => name.replace(/\(.*?\)/g, '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const cards = Object.values(lines).sort((a, b) => a.k - b.k).map((l) => {
+  const p = people[l.root];
+  const mine = new Set(l.people);
+  const first = site.events.filter((e) => mine.has(e.p) && e.y).sort((a, b) => a.y - b.y)[0];
+  const photo = p && !p.living ? (docs ?? []).find((d) => d.people?.length === 1 && d.people[0] === p.slug) : null;
+  const gens = new Set(Object.values(l.gens ?? {})).size;
+  return { l, p, gens, first: first ? { place: placeName[first.pl], y: first.y } : null, photo, story: stories[l.k] };
+});
+const anyStory = cards.some((c) => c.story);
+const groups = [['Po otci', cards.filter((c) => c.l.k < 12)], ['Po matce', cards.filter((c) => c.l.k >= 12)]].filter((g) => g[1].length);
+const genWord = (n) => (n === 1 ? 'generace' : n >= 2 && n <= 4 ? 'generace' : 'generací');
+const predkuWord = (n) => (n === 1 ? 'předek' : n >= 2 && n <= 4 ? 'předci' : 'předků');
+---
+{cards.length > 0 && (
+  <div class="osm">
+    {groups.map(([title, list]) => (
+      <section class="osm-g">
+        <h3 class="osm-gt">{title}</h3>
+        <div class="osm-cards">
+          {list.map(({ l, p, gens, first, photo, story }) => (
+            <div class="osm-cell" style={`--c:${l.color}`}>
+              <a class="osm-card" href={href.line(l.slug)}>
+                <span class="osm-top"><span class="osm-line">{l.name}</span><span class="osm-n">{l.people.length} {predkuWord(l.people.length)}{gens ? ` · ${gens} ${genWord(gens)}` : ''}</span></span>
+                <span class="osm-who">
+                  {photo ? <img class="osm-face" src={`/img/${photo.img}.jpg`} alt="" loading="lazy" /> : <span class="osm-face osm-mono" aria-hidden="true">{p ? initials(p.name) : '?'}</span>}
+                  <span>
+                    <span class="osm-name">{p?.name ?? 'neznámý'}</span>
+                    <span class="osm-meta">{[p?.rel, p && !p.living ? p.years : ''].filter(Boolean).join(' · ')}</span>
+                  </span>
+                </span>
+                {first?.place && <span class="osm-root">Nejstarší stopa: <b>{first.place}</b>, {first.y}</span>}
+              </a>
+              {story ? <a class="osm-story" href={story.href}>{story.title} →</a> : anyStory && <span class="osm-story" aria-hidden="true"></span>}
+            </div>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+)}
+
+<style>
+  .osm { display: grid; gap: 1.2rem; margin-bottom: 1rem; }
+  .osm-gt { font-family: var(--sans); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 .5rem; }
+  .osm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: .8rem; }
+  .osm-cell { display: flex; flex-direction: column; }
+  .osm-card { flex: 1; display: flex; flex-direction: column; gap: .65rem; background: var(--paper); border: 1px solid var(--line); border-top: 6px solid var(--c);
+    border-radius: var(--radius); padding: .8rem .9rem .9rem; color: inherit; text-decoration: none; transition: box-shadow .15s, transform .15s; }
+  .osm-card:hover { color: inherit; box-shadow: 0 6px 18px rgba(59, 46, 34, .13); transform: translateY(-2px); }
+  .osm-card:focus-visible { outline: 3px solid #e0952f; outline-offset: 2px; }
+  .osm-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 .5rem; }
+  .osm-line { font: 1.2rem var(--serif); color: #3b2e22; }
+  .osm-n { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+  .osm-who { display: flex; align-items: center; gap: .7rem; }
+  .osm-face { flex: none; width: 3.2rem; height: 3.2rem; border-radius: 50%; object-fit: cover; border: 2px solid var(--c); }
+  .osm-mono { display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, var(--paper)); color: #3b2e22; font: 1.1rem var(--serif); letter-spacing: .03em; }
+  .osm-name { display: block; font-weight: 600; line-height: 1.25; }
+  .osm-meta { display: block; font-size: .85rem; color: var(--muted); }
+  .osm-root { font-size: .85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .5rem; margin-top: auto; }
+  .osm-root b { color: var(--ink); font-weight: 600; }
+  .osm-story { font-size: .88rem; font-weight: 600; padding: .35rem .2rem 0; min-height: 1.75rem; }
+</style>

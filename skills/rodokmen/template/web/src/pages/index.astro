@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import { stats, lines, href, config, linesTitle } from '../lib/data.js';
 import fan from '../generated/fan.svg?raw';
 import FamilyMap from '../components/FamilyMap.astro';
+import OsmRodu from '../components/OsmRodu.astro';
 import site from '../data/site.json';
 import { frontmatter as pribeh } from '../generated/pribeh.md';
 const lineList = Object.values(lines).sort((a, b) => a.k - b.k);
@@ -65,14 +66,8 @@ const cards = config.zajimavosti_na_uvodu ?? [];
   {lineList.length > 0 && (
     <>
       <h2>{linesTitle(lineList.length)}</h2>
-      <div class="grid2">
-        {lineList.map((l) => (
-          <a class="card line-card card-link" style={`--c:${l.color}`} href={href.line(l.slug)}>
-            <h3>{l.name}</h3>
-            <p class="small muted">{l.desc}</p>
-          </a>
-        ))}
-      </div>
+      <OsmRodu />
+      <p><a href="/rody/">Všechny rody s popisem →</a></p>
     </>
   )}
 

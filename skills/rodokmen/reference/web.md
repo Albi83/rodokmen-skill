@@ -43,6 +43,10 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   Je to lehká ochrana proti náhodným návštěvníkům, ne bankovní zabezpečení – citlivé věci na web nepatří.
 - `uvod.foto` = klíč obrázku ve `vyrezy/` (ulož přes `vyrez.py`).
 - `pribeh`: `menu` a `tlacitko` pojmenuj podle hlavního rodu („Příběh Novákových“), `rod` = číslo rodu (8–15).
+- Úvod ukazuje **Osm rodů** (`components/OsmRodu.astro`): kartu za každého pradědečka a prababičku s monogramem, nebo
+  fotkou, když je ve výřezech obrázek jen té osoby (`docs` s jedinou osobou); počet předků a generací, nejstarší stopa
+  rodu (obec a rok) a odkaz na příběh rodu. Další příběhy rodů (vlastní stránky) přidej do `web.json`:
+  `"pribehy_rodu": [{"rod": 12, "odkaz": "/pribehy/homolkovi/", "nazev": "Příběh Homolků"}]`.
   Bez vyplněného `uvod` ukáže úvodní stránka aspoň název a `lead` příběhu. Viz `pribehy.md`.
 - Šablona `web.json` je prázdná – název nastav hned, jak znáš příjmení výchozí osoby (`kontrola.py` hlásí zbytky ukázky).
 - `citlive_schvaleno`: seznam úryvků textu, které uživatel na webu schválil (např. `["oběsil se ve stodole"]`) –
