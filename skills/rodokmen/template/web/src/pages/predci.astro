@@ -4,13 +4,16 @@ import PersonLink from '../components/PersonLink.astro';
 import { people, lineByK, genName, statusClass } from '../lib/data.js';
 const list = Object.values(people).sort((a, b) => a.k - b.k);
 const gens = [...new Set(list.map((p) => p.gen))];
+// Sourozenci výchozí osoby (boční příbuzní u ní): rodokmen platí stejně pro ně, proto stojí hned u ní.
+const sibs = list.find((p) => p.gen === 0)?.side ?? [];
+const relOf = (t) => (t.match(/^(Sestra|Bratr|Sourozen\w*)\b/)?.[1] ?? 'sourozenec').toLowerCase();
 ---
 <Base title="Předci">
   <h1>Všichni předci</h1>
   <p class="lead">Po generacích, v pořadí podle Kekulého čísla (otec má číslo 2n, matka 2n + 1). U každé generace vidíte, kolik předků z možného počtu už známe – ty ostatní teprve hledáme. Podívejte se, <a href="/hledame/">co ještě hledáme</a>, třeba víte víc.</p>
   {gens.map((g) => (
     <>
-      <h2>{genName(g)} <span class="muted small">({list.filter((p) => p.gen === g).length} z {2 ** g})</span></h2>
+      <h2>{genName(g)}{g === 0 && sibs.length > 0 && ' a sourozenci'} <span class="muted small">({list.filter((p) => p.gen === g).length} z {2 ** g})</span></h2>
       <div class="table-box"><table>
         <thead><tr><th>#</th><th>Jméno</th><th>Vztah</th><th>Rod</th><th>Stav</th></tr></thead>
         <tbody>
@@ -21,6 +24,15 @@ const gens = [...new Set(list.map((p) => p.gen))];
               <td class="small">{p.rel}</td>
               <td class="small">{p.line && lineByK[p.line] && <><span class="dot" style={`display:inline-block;width:.6rem;height:.6rem;border-radius:50%;background:${lineByK[p.line].color};margin-right:.3rem`}></span>{lineByK[p.line].name}</>}</td>
               <td><span class={`chip ${statusClass(p.st)}`}>{p.status}</span></td>
+            </tr>
+          ))}
+          {g === 0 && sibs.map((s) => (
+            <tr>
+              <td class="small muted">–</td>
+              <td>{s.name}</td>
+              <td class="small">{relOf(s.text)}</td>
+              <td class="small"></td>
+              <td class="stav small muted">stejní předci</td>
             </tr>
           ))}
         </tbody>
