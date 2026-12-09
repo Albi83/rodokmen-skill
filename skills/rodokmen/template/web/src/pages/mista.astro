@@ -1,0 +1,98 @@
+---
+// Místa: obce předků jako schéma – kroužek za obec rozdělený podle rodů, oblouky „kam se kdo vdával nebo ženil“
+// (z místa narození do místa sňatku), časová osa po desetiletích s přehráváním a panel obce s lidmi.
+// Převzato z webu Matrika (lunashirley/rodokmen-matrika, MIT) a upraveno pro data tohoto skillu (bez reliéfu,
+// stránek obcí a domů). Vše se kreslí při stavbě (src/lib/map-core.ts); src/scripts/mista.ts hýbe stejnými prvky.
+import Base from '../layouts/Base.astro';
+import '../styles/mista.css';
+import { mapData, nPlaces } from '../lib/map-data';
+import { DECADES, FIT, donut, fit, geometry, lineColor, placesOf, radii, svgInner } from '../lib/map-core';
+
+const d = mapData();
+const s = d.s;
+const DW = 1200, DH = 533, PW = 343, PH = 480, SH = 120;
+const empty = d.places.length === 0;
+const rDesk = radii(d, 6, 14), rPort = radii(d, 7, 14), rStrip = radii(d, 2.4, 4.8);
+const [px, py, pm] = FIT.desk.all;
+const desk = empty ? '' : svgInner(d, geometry(d, fit(d.places, DW, DH, px, py, pm), DW, DH, rDesk), rDesk, { interactive: true, labels: true, note: true, rMin: 6, rMax: 14 });
+const REGIONS = placesOf(d, 'B').length > 0 && placesOf(d, 'D').length > 0;
+const B = placesOf(d, 'B').length ? placesOf(d, 'B') : d.places;
+const port = empty ? '' : svgInner(d, geometry(d, fit(B, PW, PH, FIT.portrait[0], FIT.portrait[1], FIT.portrait[2]), PW, PH, rPort), rPort, { interactive: true, labels: true, rMin: 7, rMax: 14 });
+const strip = empty ? '' : svgInner(d, geometry(d, fit(d.places, PW, SH, FIT.strip[0], FIT.strip[1], FIT.strip[2]), PW, SH, rStrip), rStrip, { interactive: false, arcs: false, rMin: 2.4, rMax: 4.8 });
+const list = d.places.map((p, i) => ({ p, i })).sort((a, b) => (a.p.years?.[0] ?? 9999) - (b.p.years?.[0] ?? 9999));
+const histMax = Math.max(...d.hist, 1);
+const ticks = DECADES.filter((y) => y % 50 === 0);
+const lineKs = [...new Set(d.places.flatMap((p) => p.segs.map((g) => g.k)))].sort((a, b) => a - b).slice(0, 3);
+const legendSegs = (lineKs.length ? lineKs : [0]).map((k, i) => ({ k, n: 3 - i }));
+const json = JSON.stringify(d).replace(/</g, '\\u003c');
+---
+<Base title="Místa" wide>
+  <div class="mista" id="mista">
+    <section class="m-root">
+      <header class="m-top">
+        <h1>Kde žili naši předci</h1>
+        <p class="m-lede">{nPlaces(d.places.length)} · přehrajte si, jak se rody během staletí stěhovaly a kam se kdo vdával nebo ženil.</p>
+        <ul class="m-legend" aria-hidden="true">
+          <li><svg width="26" height="18" viewBox="-13 -9 26 18" set:html={donut(legendSegs, 8)} />Kroužek: rody v obci</li>
+          <li><svg width="26" height="18" viewBox="-13 -9 26 18"><circle r="7" class="lg-dash" /></svg>Čárkovaně: zatím bez doloženého roku</li>
+          <li><svg width="30" height="18" viewBox="0 0 30 18"><path d="M3 14Q15 -2 27 14" class="lg-arc" /></svg>Oblouk: z místa narození do místa sňatku</li>
+        </ul>
+      </header>
+      {empty ? <p class="lead">Zatím žádné obce s polohou – doplňte je v <code>data/mista.json</code> (<code>tools/mista.py</code>).</p> : <>
+      <div class="m-map m-desk">
+        {REGIONS && <div class="m-seg js-only" role="group" aria-label={s.view}>
+          <button type="button" data-cl="all" aria-pressed="true">{s.all}</button>
+          <button type="button" data-cl="B" aria-pressed="false">{s.B}</button>
+          <button type="button" data-cl="D" aria-pressed="false">{s.D}</button>
+        </div>}
+        <svg class="m-svg" data-map="desk" width={DW} height={DH} viewBox={`0 0 ${DW} ${DH}`} role="group" aria-label={s.map} set:html={desk} /><div class="m-zoom js-only" data-zoom-for="desk"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div>
+        <aside class="m-place" aria-labelledby="m-p-title" hidden></aside>
+      </div>
+      <div class="m-phone">
+        <div class="m-strip"><svg class="m-svg is-static" data-map="strip" viewBox={`0 0 ${PW} ${SH}`} role="img" aria-label="Přehled všech obcí" set:html={strip} /></div>
+        {REGIONS && <div class="m-seg m-tabs js-only" role="group" aria-label={s.view}>
+          <button type="button" data-cl="B" aria-pressed="true">{s.B}</button>
+          <button type="button" data-cl="D" aria-pressed="false">{s.D}</button>
+        </div>}
+        <div class="m-portrait"><svg class="m-svg" data-map="port" viewBox={`0 0 ${PW} ${PH}`} role="group" aria-label={s.map} set:html={port} /><div class="m-zoom js-only" data-zoom-for="port"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div></div>
+        <div class="m-chips js-only"></div>
+      </div>
+      <div class="m-scrub js-only" data-all="1">
+        <button type="button" class="m-play" aria-label={s.play} data-on="0"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="pl" d="M4 2.5v11l9-5.5z" /><path class="pa" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" /></svg></button>
+        <div class="m-track">
+          <div class="m-hist" aria-hidden="true">{d.hist.map((n) => <i style={`height:${Math.max(2, Math.round((n / histMax) * 100))}%`}></i>)}</div>
+          <input type="range" class="m-range" min="0" max={d.caps.length - 1} step="1" value={d.caps.length - 1} aria-label={s.decade} />
+          <div class="m-ticks" aria-hidden="true">{ticks.map((y) => <span>{y}</span>)}</div>
+        </div>
+        <button type="button" class="m-whole" aria-pressed="true">{s.whole}</button>
+        <p class="m-cap" aria-live="polite">{d.capAll}</p>
+      </div>
+      <section class="m-listwrap">
+        <h2 class="m-listh">{s.list}</h2>
+        <ul class="m-vlist">
+          {list.map(({ p, i }) => (
+            <li>
+              <a href={`${d.urls.place}${p.slug}`} data-open={i}>
+                <span class="m-v-body">
+                  <span class="m-v-head"><span class="m-v-name">{p.name}</span><span class="m-v-meta">{p.years ? `${p.years[0]}–${p.years[1]}` : s.hyp} · {s[`sub_${p.slug}`].split(' · ')[1]}</span></span>
+                  <span class="m-v-bar" aria-hidden="true">{p.segs.map((g) => <i style={`flex:${g.who.length};background:${lineColor(g.k)}`}></i>)}</span>
+                  <span class="m-v-lines">{p.segs.map((g) => <span><i style={`background:${lineColor(g.k)}`}></i>{g.k ? s[`line_${g.k}`] ?? s.line0 : s.line0}</span>)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <p class="small muted">Polohy obcí z OpenStreetMap (střed dnešní obce). Roky a cesty jen z doložených údajů (narození, sňatek, úmrtí, bydliště s rokem). Klasická mapa s podkladem je na stránce <a href="/mapa/">Mapa</a>.</p>
+      </>}
+    </section>
+    <div class="m-scrim" hidden></div>
+    <aside class="m-sheet" aria-labelledby="m-p-title" hidden><div class="m-grab" aria-hidden="true"></div><div class="m-sheet-body"></div></aside>
+  </div>
+  <script is:inline>document.getElementById('mista').classList.add('is-live');</script>
+  {!empty && <script type="application/json" id="map-data" set:html={json} />}
+</Base>
+
+<script>
+  import '../scripts/mista.ts';
+</script>

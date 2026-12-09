@@ -67,6 +67,56 @@ def strip_comments(md):
     return re.sub(r"<!--.*?-->\n?", "", md, flags=re.S)
 
 
+PRIBUZNY = re.compile(r"^\s*(syn|dcera|vnuk|vnučka|bratr|sestra|otec|matka|nevlastní)\b", re.I)
+
+
+def place_events(people, places, mista):
+    """Kdo byl kdy v které obci (stránka Místa): narození *, sňatek ×, úmrtí † a bydliště s rokem z ostatních údajů.
+    Obec se hledá výrazem z mista.json mimo závorky („(fara Kdousov)“ není místo události); u *, ×, † bere první obec,
+    u ostatních údajů každou obec ve větě (po středník) s nejbližším rokem za ní. Žijící lidé se nevypisují.
+    Údaje o příbuzných („syn Josefa, sedláka v Doroticích“) se přeskakují – je to místo otce, ne osoby."""
+    rx = [(p["slug"], re.compile(mista[p["name"]].get("re") or re.escape(p["name"])))
+          for p in places if not p.get("hypothesis") and p["name"] in mista]
+    year = re.compile(r"\b(1[4-9]\d\d|20\d\d)\b")
+
+    def mimo_zavorky(text):
+        depth, out = 0, []
+        for ch in text:
+            depth += ch == "("
+            out.append(" " if depth else ch)
+            depth -= ch == ")" and depth > 0
+        return "".join(out)
+
+    def nalezy(text):
+        plain = mimo_zavorky(text)
+        return sorted((m.start(), m.end(), slug) for slug, r in rx for m in r.finditer(plain))
+
+    out = []
+    for p in people.values():
+        if p.get("living") or "Žijící" in (p.get("note") or ""):
+            continue
+        for f in p.get("facts", []):
+            if not isinstance(f, str) or not f.strip():
+                continue
+            kind = {"*": "birth", "×": "marriage", "†": "death"}.get(f[0])
+            if kind:
+                hits, ys = nalezy(f), year.findall(mimo_zavorky(f))
+                if hits and ys:
+                    out.append(dict(p=p["slug"], pl=hits[0][2], y=int(ys[0]), t=kind))
+                continue
+            for clause in f.split(";"):
+                if PRIBUZNY.match(clause):
+                    continue
+                ys = [(m.start(), int(m.group(1))) for m in year.finditer(clause)]
+                if not ys:
+                    continue
+                for start, end, slug in nalezy(clause):
+                    y = next((v for pos, v in ys if pos >= end), ys[-1][1])
+                    out.append(dict(p=p["slug"], pl=slug, y=y, t="residence"))
+    uniq = {(e["p"], e["pl"], e["y"], e["t"]): e for e in out}
+    return sorted(uniq.values(), key=lambda e: (e["y"], e["p"]))
+
+
 def slugify(text):
     t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
@@ -372,8 +422,10 @@ def main():
         if not byline:
             continue
         yrs = [int(y) for p in hits for y in re.findall(r"\b1[4-9]\d\d\b", p["y"] or "")]
-        places.append(dict(name=name, lat=e["lat"], lon=e["lon"], lines=[dict(k=k, people=v) for k, v in sorted(byline.items())],
+        places.append(dict(name=name, slug=slugify(name), lat=e["lat"], lon=e["lon"],
+                           lines=[dict(k=k, people=v) for k, v in sorted(byline.items())],
                            years=[min(yrs), max(yrs)] if yrs else None, hypothesis=bool(e.get("hypoteza"))))
+    events = place_events(people, places, jload("mista.json", {}))
 
     known = [p for p in people.values() if p["k"] > 1]
     stats = dict(ancestors=len(known), documented=sum(p["st"] == "doc" for p in known), records=len(records),
@@ -388,7 +440,7 @@ def main():
     public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
     public_cfg["maPribeh"] = has_story
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
-                families=families, records=records, lines=lines,
+                families=families, records=records, lines=lines, events=events,
                 issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
                         if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,
