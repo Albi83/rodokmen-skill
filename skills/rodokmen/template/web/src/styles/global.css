@@ -172,13 +172,13 @@ main.full { max-width: none; padding: 0; }
 /* menu in three groups: for everyone | deeper research | search */
 .site-header nav { flex: 1; align-items: center; }
 .nav-group { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; align-items: center; }
-.nav-group-2 { padding-left: 1rem; border-left: 1px solid #6b5846; }
-.nav-group-3 { margin-left: auto; }
-.nav-group-3 a::before { content: '⌕ '; }
+.nav-group + .nav-group:not(.nav-search) { padding-left: 1rem; border-left: 1px solid #6b5846; }
+.nav-search { margin-left: auto; }
+.nav-search a::before { content: '⌕ '; }
 @media (max-width: 760px) {
   .nav-group { flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
-  .nav-group-2 { padding-left: 0; border-left: 0; border-top: 2px solid #6b5846; margin-top: 0.3rem; }
-  .nav-group-3 { margin-left: 0; border-top: 2px solid #6b5846; margin-top: 0.3rem; }
+  .nav-group + .nav-group:not(.nav-search) { padding-left: 0; border-left: 0; border-top: 2px solid #6b5846; margin-top: 0.3rem; }
+  .nav-search { margin-left: 0; border-top: 2px solid #6b5846; margin-top: 0.3rem; }
 }
 
 /* "what next" box at the end of a page */

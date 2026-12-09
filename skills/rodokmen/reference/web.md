@@ -202,3 +202,45 @@ nebo složku na místě zálohy skript odmítne s hláškou POZOR a soubory za n
 3. **Sloučeno:** prohlédni výsledek (`git diff`), jestli dává smysl.
 4. Ve `web/` `npm install`, `npm run data` a `npm run build`, pak `python3 -I tools/kontrola.py`.
 Starou šablonu přihlášení `export_web.py` odmítne s výzvou k aktualizaci.
+
+## Jména a Časová osa
+`/jmena/`: která křestní jména se v rodě dědí – počet osob a rozpad po rodech, rozkliknutím konkrétní lidé (PR #237, arcao).
+`/casova-osa/`: pruh života každého předka od narození do smrti; chybějící roky se odhadnou (z dětí, sňatku, rodičů) a pruh
+bledne (PR #241, arcao). Žijící osoby obě stránky vynechávají (`web/src/lib/zivoty.js`, stejně jako Kalendář).
+
+## Stránka Statistiky (volitelná)
+`/statistiky/`: čím se předci živili, věk při svatbě a při narození dítěte, kdy se brali, délka života, dědění jmen, rodové
+obce a domy, kolik předků v které generaci známe. Počítá se jen z doložených údajů, žijící osoby se nevyužívají
+(stejné pravidlo jako u stránky Jména, `web/src/lib/zivoty.js`). Stránka **vznikne a v menu je jen tehdy**, když je
+v rodokmenu aspoň **15 zemřelých osob s doloženým rokem narození** (`MIN_OSOB` v `web/src/lib/stats.js`); jinak se
+nevygeneruje vůbec. Jednotlivé části (svatby, rodiče, děti, délka života, jména, obce) se ukážou, jen když mají aspoň
+**5 údajů** (`MIN_ROW`). Počet dětí se čte z faktu ve tvaru
+`děti: Jan 1820, Marie 1822` (rodina se počítá jednou, i když fakt mají oba rodiče); bez něj se část „Děti v rodině“
+nezobrazí. (Nástroj deti.py z PR #243 zatím převzatý není.)
+
+**Povolání („Čím se živili“).** Skupiny a klíčová slova jsou v `web/src/lib/povolani.js` (24 širokých skupin inspirovaných
+hlavními skupinami klasifikace HISCO: zemědělci, drobní držitelé, nádeníci a čeleď, řemesla po oborech, hostinští a obchod,
+úředníci, učitelé a duchovní, vojáci, horníci a dělníci, lesníci, pastýři, doprava, lékaři a porodní báby, měšťané, chudí).
+Slova jsou **česky, německy i latinsky**, protože matriky píšou všemi třemi (např. kovář / Schmied / faber ferrarius,
+mlynář / Müller / molitor, chalupník / Häusler, nádeník / Tagelöhner / inquilinus). Sestavená jsou z veřejných slovníků
+(WikiTree Help:Glossary Czech, FEEFHS Czech word list), z terminologie matrik a z hlavních skupin HISCO
+(iisg.amsterdam, History of Work); v souboru jsou zdroje v komentáři. Slovo se hledá od začátku slova (pády se chytí),
+`*schmied` i uvnitř složenin (Hufschmied), `magd$` jen jako celé slovo, `/regex/` je vlastní výraz.
+Co se počítá: fakty osoby kromě `* † × ⚭` a vět o rodině (`pomáhal`, `děti`, `otec`, `svědek` …); kdo měl víc živností, je
+ve všech svých skupinách. **Povolání, které žádná skupina nezná, se neztratí:** fakt `povolání: Kolovrátkář` dá vlastní
+řádek „Kolovrátkář“ (víc povolání v jednom faktu se dělí čárkou nebo středníkem).
+
+Skupiny si projekt smí upravit v `data/web.json`, položka `povolani` (`export_web.py` ji předá do `site.json`, jinak platí
+výchozí skupiny):
+```json
+"povolani": {
+ "skupiny": [
+  {"nazev": "Kolovrátkáři", "slova": ["kolovrátkář", "Drehorgelspieler"]},
+  {"nazev": "Mlynáři", "slova": ["moučník"]},
+  {"nazev": "Vojáci a četníci", "slova": ["legionář"], "nahradit": true}
+ ],
+ "odstranit": ["Žebráci a chudí"]
+}
+```
+Nový `nazev` = nová skupina; název výchozí skupiny (bez ohledu na velikost písmen) slova **doplní**, s `"nahradit": true`
+je **nahradí**; `odstranit` skupinu vypustí. Test: `node tests/povolani/test_povolani.mjs`.
