@@ -38,7 +38,7 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
     (() => {
       const { rows: R, now: NOW } = JSON.parse(document.getElementById('tl-data').textContent);
       const view = document.querySelector('.tl-view'), svg = document.querySelector('.tl-svg'), axis = document.querySelector('.tl-axis'), wrap = document.querySelector('.tl-wrap');
-      const header = document.querySelector('.site-header');
+      const header = document.querySelector('.site-header'), bar = document.querySelector('.tl-bar');
       const NS = 'http://www.w3.org/2000/svg';
       const coarse = matchMedia('(pointer: coarse)').matches;
       const H = coarse ? 17 : 14;                       // výška řádku
@@ -107,7 +107,7 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
         const living = R.filter((r) => r.b <= hoverYear && hoverYear <= r.d).length;
         const txt = `${hoverYear}: ${living === 1 ? 'žil asi 1 předek' : living >= 2 && living <= 4 ? `žili asi ${living} předci` : `žilo asi ${living} předků`}`;
         const w = txt.length * 6 + 8, px = x + w + 4 > W ? x - w - 2 : x + 2;
-        const top = Math.max(0, -view.getBoundingClientRect().top) + 2;
+        const top = Math.max(0, headerH() + 22 - view.getBoundingClientRect().top) + 2;
         el('rect', { x: px, y: top, width: w, height: 16, rx: 3 }, over);
         el('text', { x: px + 4, y: top + 12 }, over).textContent = txt;
       }
@@ -115,7 +115,9 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
         svg.setAttribute('width', W); svg.setAttribute('height', R.length * H);
         layout(); drawAxis(); drawCursor();
       }
-      const headerH = () => (header && /sticky|fixed/.test(getComputedStyle(header).position) ? header.offsetHeight : 0);
+      // co je nahoře přilepené nad grafem: hlavička webu (je-li přilepená) a pruh s legendou
+      const siteH = () => (header && /sticky|fixed/.test(getComputedStyle(header).position) ? header.offsetHeight : 0);
+      const headerH = () => siteH() + (bar ? bar.offsetHeight : 0);
       function visibleRows() {
         const top = Math.max(0, -view.getBoundingClientRect().top - 0);
         const hh = headerH() + 22;
@@ -149,12 +151,14 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
         const old = visibleRows()[0];
         W = view.clientWidth;
         axis.setAttribute('width', W);
+        if (bar) bar.style.top = `${siteH()}px`;
         wrap.style.setProperty('--hh', `${headerH()}px`);
         retarget(true);
         void old;
       }
       window.addEventListener('scroll', () => retarget(), { passive: true });
       new ResizeObserver(resize).observe(view);
+      if (bar) new ResizeObserver(resize).observe(bar);
       const yearAt = (cx) => Math.round(cur[0] + (cx - view.getBoundingClientRect().left - 4) / (W - 8) * (cur[1] - cur[0]));
       view.addEventListener('pointerdown', (e) => { ptr = e.pointerType; });
       view.addEventListener('pointermove', (e) => {
@@ -188,7 +192,7 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
 </Base>
 
 <style is:global>
-.tl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:.5rem 0}
+.tl-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;margin:.5rem 0 0;padding:.5rem 0;position:sticky;top:0;z-index:4;background:var(--bg)}
 .tl-mode{display:inline-flex}
 .tl-mode button{font:inherit;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;padding:.25rem .7rem;font-size:.9rem}
 .tl-mode button:first-child{border-radius:.4rem 0 0 .4rem}
