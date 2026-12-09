@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PersonLink from '../components/PersonLink.astro';
 import { people, lines, lineByK } from '../lib/data.js';
-import { firstNames, personLines, living } from '../lib/zivoty.js';
+import { firstNames, personLines, living, showLiving } from '../lib/zivoty.js';
 
 const GREY = '#9aa3ad';
 const lineList = Object.values(lines).sort((a, b) => a.k - b.k);
@@ -39,7 +39,7 @@ const usesNoline = sections.some(([, list]) => list.some((g) => g.rozpis.some((r
 <Base title="Jména">
   <h1>Jména</h1>
   <p class="lead">Jaká křestní jména se v rodokmenu dědí. U každého je počet všech osob s tímto jménem a pod ním, kolik jich je v jednotlivých rodech. Rozkliknutím jména se ukážou konkrétní lidé.</p>
-  <p class="small muted">Započteno {counted} osob (žijící nejsou). Dvojité jméno (např. Marie Magdalena) se počítá u každého z obou jmen. Předek, který je v rodokmenu vícekrát (patří do dvou rodů), se u jména počítá jednou, ale v rozpadu je u každého svého rodu – součet po rodech pak může být vyšší. „Nejbližší rodina“ = rodiče a prarodiče, kteří ještě nepatří do žádného z rodů. Jména jsou přepsána tak, jak stojí v rodokmenu, bez sjednocení podob (Kateřina × Catharina).</p>
+  <p class="small muted">Započteno {counted} osob ({showLiving ? 'i žijící – místní náhled' : 'žijící nejsou'}). Dvojité jméno (např. Marie Magdalena) se počítá u každého z obou jmen. Předek, který je v rodokmenu vícekrát (patří do dvou rodů), se u jména počítá jednou, ale v rozpadu je u každého svého rodu – součet po rodech pak může být vyšší. „Nejbližší rodina“ = rodiče a prarodiče, kteří ještě nepatří do žádného z rodů. Jména jsou přepsána tak, jak stojí v rodokmenu, bez sjednocení podob (Kateřina × Catharina).</p>
   <div class="chips">
     {lineList.map((l) => <span class="chip"><span class="dot" style={`background:${l.color}`}></span>{l.name}</span>)}
     <span class="chip"><span class="dot" style={`background:${GREY}`}></span>Nejbližší rodina</span>

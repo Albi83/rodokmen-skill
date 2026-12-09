@@ -2,7 +2,8 @@
 // Stránka Statistiky se vytvoří a nabídne v menu jen tehdy, když je dost údajů: maStatistiky.
 import site from '../data/site.json';
 import { people, families, byK } from './data.js';
-import { living, parseFact, firstNames } from './zivoty.js';
+import { living, parseFact, firstNames, showLiving } from './zivoty.js';
+export { showLiving };
 import { sestavSkupiny, trid } from './povolani.js';
 
 const all = Object.values(people);

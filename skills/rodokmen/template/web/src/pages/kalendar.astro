@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { people, href } from '../lib/data.js';
-import { calendarEvents } from '../lib/zivoty.js';
+import { calendarEvents, showLiving } from '../lib/zivoty.js';
 
 // Jen události s přesným dnem a měsícem; žijící osoby (a svatby s nimi) vynechává calendarEvents().
 const events = calendarEvents().map((e) => ({
@@ -13,7 +13,7 @@ const json = JSON.stringify(events).replace(/</g, '\\u003c');
 ---
 <Base title="Kalendář" wide>
   <h1>Kalendář</h1>
-  <p class="lead">Kdo z předků se ten den narodil nebo byl pokřtěn, měl svatbu nebo zemřel – bez ohledu na rok. Jsou tu jen události s přesně známým dnem a měsícem ({events.length}); žijící lidé v kalendáři nejsou. Kurzíva = osoba jen pravděpodobná nebo z cizího rodokmenu (neověřeno).</p>
+  <p class="lead">Kdo z předků se ten den narodil nebo byl pokřtěn, měl svatbu nebo zemřel – bez ohledu na rok. Jsou tu jen události s přesně známým dnem a měsícem ({events.length}); {showLiving ? 'v místním náhledu jsou i žijící lidé.' : 'žijící lidé v kalendáři nejsou.'} Kurzíva = osoba jen pravděpodobná nebo z cizího rodokmenu (neověřeno).</p>
   <div class="kal-legend small">
     <span><i class="kal-ico narozeni">*</i> narození ({count('narozeni')})</span>
     <span><i class="kal-ico krest">*</i> křest – narození neznáme ({count('krest')})</span>

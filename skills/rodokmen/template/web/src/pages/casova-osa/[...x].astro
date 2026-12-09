@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { lines, genName } from '../../lib/data.js';
-import { timelineRows, maCasovouOsu } from '../../lib/zivoty.js';
+import { timelineRows, maCasovouOsu, showLiving } from '../../lib/zivoty.js';
 
 // Stránka je volitelná: když není žádný předek s aspoň jedním známým rokem, nevygeneruje se vůbec.
 export function getStaticPaths() {
@@ -31,7 +31,7 @@ const odhad = rows.filter((r) => r.bq === 'est' || r.dq === 'est').length;
     <svg class="tl-axis" aria-hidden="true"></svg>
     <div class="tl-view"><svg class="tl-svg" aria-label="Časová osa předků – pruhy jsou odkazy na stránky předků"></svg></div>
   </div>
-  <p class="small muted">{rows.length} předků na ose (u {odhad} je alespoň jeden rok odhad); žijící lidé na ose nejsou. Myší: najetím se ukáže rok a kolik předků tehdy žilo, kliknutím na pruh stránka předka. Na dotykovém displeji: první klepnutí na pruh ho vybere a ukáže rok, druhé otevře stránku předka. Totéž jako seznam: <a href="/predci/">Předci</a>.</p>
+  <p class="small muted">{rows.length} předků na ose (u {odhad} je alespoň jeden rok odhad){showLiving ? '; v místním náhledu jsou na ose i žijící.' : '; žijící lidé na ose nejsou.'} Myší: najetím se ukáže rok a kolik předků tehdy žilo, kliknutím na pruh stránka předka. Na dotykovém displeji: první klepnutí na pruh ho vybere a ukáže rok, druhé otevře stránku předka. Totéž jako seznam: <a href="/predci/">Předci</a>.</p>
   <noscript><p>Časová osa potřebuje zapnutý JavaScript.</p></noscript>
   <script type="application/json" id="tl-data" set:html={json} />
   <script is:inline>
