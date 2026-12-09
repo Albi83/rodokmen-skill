@@ -117,6 +117,26 @@ def place_events(people, places, mista):
     return sorted(uniq.values(), key=lambda e: (e["y"], e["p"]))
 
 
+def house_data(domy, dnes, slugs, places):
+    """Domy předků (data/domy.json, formát v reference/data.md) pro stránky obcí: obec → slug obce na mapě, lidé
+    „k“ → slug osoby, dnešní letecký snímek z data/dnes_domy.json (tools/dnes_domy.py). Bez souboru prázdný seznam."""
+    by_name = {p["name"]: p["slug"] for p in places}
+    out = []
+    for d in domy.get("domy", []):
+        if not isinstance(d, dict) or not d.get("obec"):
+            continue
+        place = by_name.get(d["obec"]) or slugify(d["obec"])
+        lidi = [dict(slug=slugs.get(x.get("k")), text=x.get("text", "")) for x in d.get("lidi", []) if isinstance(x, dict)]
+        kontext = re.sub(r"\{(\d+)\}", lambda m: f"[[{slugs.get(int(m.group(1)), '')}]]", d.get("kontext", "") or "")
+        mapa = d.get("mapa") or None
+        out.append(dict(id=d.get("id") or f"{place}-{d.get('cp')}", place=place, obec=d["obec"], cp=d.get("cp"),
+                        doba=d.get("doba", ""), stav=d.get("stav", ""), stav_text=d.get("stav_text", ""), lidi=lidi,
+                        kontext=kontext, mapa=mapa, majitele=d.get("majitele") or None,
+                        dnes=(dnes.get("domy") or {}).get(d.get("id"))))
+    return dict(nadpis=domy.get("nadpis", "Domy, kde žili"), uvod=domy.get("uvod", []), jak_cist=domy.get("jak_cist", ""),
+                zdroj_dnes=dnes.get("zdroj", ""), domy=out)
+
+
 def slugify(text):
     t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
@@ -426,6 +446,7 @@ def main():
                            lines=[dict(k=k, people=v) for k, v in sorted(byline.items())],
                            years=[min(yrs), max(yrs)] if yrs else None, hypothesis=bool(e.get("hypoteza"))))
     events = place_events(people, places, jload("mista.json", {}))
+    houses = house_data(jload("domy.json", {}), jload("dnes_domy.json", {}), slugs, places)
 
     known = [p for p in people.values() if p["k"] > 1]
     stats = dict(ancestors=len(known), documented=sum(p["st"] == "doc" for p in known), records=len(records),
@@ -440,7 +461,7 @@ def main():
     public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
     public_cfg["maPribeh"] = has_story
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
-                families=families, records=records, lines=lines, events=events,
+                families=families, records=records, lines=lines, events=events, houses=houses,
                 issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
                         if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,

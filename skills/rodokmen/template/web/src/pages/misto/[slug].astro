@@ -1,0 +1,127 @@
+---
+// Stránka jedné obce: poloha mezi sousedními obcemi, kdo tu žil (podle rodů, s tím, co se tu s ním stalo), události
+// v čase a domy předků na mapě stabilního katastru s posuvníkem „tehdy / dnes“ (data/domy.json, tools/dnes_domy.py).
+// Podle webu Matrika (lunashirley/rodokmen-matrika, MIT); data z map-data.ts, stejná jako na stránce Místa.
+import Base from '../../layouts/Base.astro';
+import '../../styles/mista.css';
+import { mapData, HOUSES, HOUSES_META, personName } from '../../lib/map-data';
+import { DECADES, KX, KY, fit, geometry, lineColor, radii, svgInner, type MapData } from '../../lib/map-core';
+
+export function getStaticPaths() {
+  return mapData().places.map((p) => ({ params: { slug: p.slug } }));
+}
+const d: MapData = mapData();
+const s = d.s;
+const i = d.places.findIndex((p) => p.slug === Astro.params.slug);
+const p = d.places[i];
+
+// okolí: obce do 15 km (aspoň tři nejbližší), ať je vidět, kam se odsud chodilo
+const km = (q: typeof p) => Math.hypot((q.lon - p.lon) * KX, (q.lat - p.lat) * KY);
+const near = d.places.filter((q) => km(q) <= 15);
+const around = near.length >= 4 ? near : [...d.places].sort((a, b) => km(a) - km(b)).slice(0, 4);
+const LW = 720, LH = 340;
+const r = radii(d, 5, 12);
+const loc = svgInner(d, geometry(d, fit(around, LW, LH, 90, 40, 40), LW, LH, r, true), r,
+  { interactive: true, labels: true, full: true, sel: i, rMin: 5, rMax: 12 });
+
+const WORD: Record<string, string> = { birth: 'narození', marriage: 'sňatek', death: 'úmrtí', residence: 'bydliště' };
+const SIGN: Record<string, string> = { birth: '*', marriage: '×', death: '†', residence: '⌂' };
+const groups = p.segs.map((g) => ({
+  k: g.k, name: g.k ? s[`line_${g.k}`] ?? s.line0 : s.line0, color: lineColor(g.k),
+  people: g.who.map((w) => ({ ...d.people[w], here: p.evs.filter((e) => e[0] === w).sort((a, b) => a[1] - b[1]) })),
+})).sort((a, b) => b.people.length - a.people.length);
+const timeline = [...p.evs].sort((a, b) => a[1] - b[1]);
+const routesIn = d.routes.filter((rt) => rt.to === i), routesOut = d.routes.filter((rt) => rt.from === i);
+const houses = HOUSES.filter((h) => h.place === p.slug).sort((a, b) => (a.cp ?? 0) - (b.cp ?? 0));
+const kontext = (t: string) => t.replace(/\[\[([^\]]*)\]\]/g, (_, slug) => (slug ? personName(slug) : '…'));
+---
+<Base title={p.name} wide>
+  <div class="mista misto">
+    <p class="small"><a href={`/mista/?obec=${p.slug}`}>← Místa</a></p>
+    <h1>{p.name}</h1>
+    <p class="m-lede">{s[`sub_${p.slug}`]}</p>
+    <span class="m-v-bar misto-bar" aria-hidden="true">{p.segs.map((g) => <i style={`flex:${g.who.length};background:${lineColor(g.k)}`}></i>)}</span>
+
+    <div class="misto-top">
+      <div class="m-mini misto-map"><svg class="m-svg" viewBox={`0 0 ${LW} ${LH}`} role="group" aria-label={`${p.name} a okolní obce`} set:html={loc} /></div>
+      <div class="misto-facts">
+        {p.decs.length > 0 && <div class="m-decades" aria-label="Desetiletí, kdy je tu někdo z předků doložen">
+          <div class="m-dstrip">{DECADES.map((x) => <i class={p.decs.includes(x) ? 'on' : ''} title={p.decs.includes(x) ? `${x}–${x + 9}` : undefined}></i>)}</div>
+          <div class="m-dlab"><span>{DECADES[0]}</span><span>{DECADES[Math.floor(DECADES.length / 2)]}</span><span>2000</span></div>
+        </div>}
+        {(routesIn.length > 0 || routesOut.length > 0) && <>
+          <h3>Odkud a kam</h3>
+          <ul class="misto-routes">
+            {routesIn.map((rt) => <li>z obce <a href={`${d.urls.place}${d.places[rt.from].slug}/`}>{d.places[rt.from].name}</a> sem k sňatku: {rt.who.map((w) => d.people[w].name).join(', ')} ({rt.ys.join(', ')})</li>)}
+            {routesOut.map((rt) => <li>odsud k sňatku do obce <a href={`${d.urls.place}${d.places[rt.to].slug}/`}>{d.places[rt.to].name}</a>: {rt.who.map((w) => d.people[w].name).join(', ')} ({rt.ys.join(', ')})</li>)}
+          </ul>
+        </>}
+        {p.hyp === 1 && <p class="m-muted">Obec zatím nemá žádný doložený rok – lidé jsou k ní přiřazení podle zmínky v údajích.</p>}
+      </div>
+    </div>
+
+    {houses.length > 0 && <section class="misto-houses">
+      <h2>{HOUSES_META.nadpis ?? 'Domy, kde žili'}</h2>
+      {HOUSES_META.jak_cist && <p class="small muted">{HOUSES_META.jak_cist}</p>}
+      {houses.map((h) => (
+        <article class="dum" id={`dum-${h.cp}`}>
+          <div class="dum-head"><h3>čp. {h.cp}</h3>{h.doba && <span class="muted">{h.doba}</span>}</div>
+          {h.stav_text && <p class="dum-stav">{h.stav_text}</p>}
+          {h.mapa?.obrazek && (
+            <figure class="dum-mapa">
+              <div class="dum-cmp" data-cmp style={h.dnes ? `aspect-ratio:${h.dnes.w}/${h.dnes.h}` : undefined}>
+                {h.dnes && <img class="dum-dnes" src={h.dnes.img} alt={`Čp. ${h.cp} dnes, letecký snímek`} loading="lazy" />}
+                <img class="dum-tehdy" src={h.mapa.obrazek} alt={h.mapa.popis || `Čp. ${h.cp} na mapě stabilního katastru`} loading="lazy" />
+                {h.dnes?.dum && <span class="dum-pin" style={`left:${(h.dnes.dum[0] * 100).toFixed(1)}%;top:${(h.dnes.dum[1] * 100).toFixed(1)}%`} aria-hidden="true"></span>}
+              </div>
+              {h.dnes && <label class="dum-slider"><span>tehdy</span><input type="range" min="0" max="100" value="0" aria-label="Posun mezi mapou tehdy a leteckým snímkem dnes" /><span>dnes</span></label>}
+              <figcaption class="small muted">{h.mapa.popis}{h.mapa.zdroj && <> · {h.mapa.odkaz ? <a href={h.mapa.odkaz}>{h.mapa.zdroj}</a> : h.mapa.zdroj}</>}{h.dnes && <> · letecký snímek {HOUSES_META.zdroj_dnes || 'ČÚZK'}</>}</figcaption>
+            </figure>
+          )}
+          {h.kontext && <p class="dum-kontext">{kontext(h.kontext)}</p>}
+          {h.lidi.length > 0 && <ul class="dum-lidi">{h.lidi.map((x) => <li>{x.slug ? <a href={`/osoba/${x.slug}/`}>{personName(x.slug)}</a> : null}{x.text && <> {x.slug ? '– ' : ''}{x.text}</>}</li>)}</ul>}
+          {h.majitele?.rada?.length ? <details class="dum-maj"><summary>Majitelé domu ({h.majitele.rada.length})</summary>
+            <table><tbody>{h.majitele.rada.map((m) => <tr><td>{m.rok}</td><td>{m.kdo}</td><td class="muted">{m.jak}</td><td class="muted small">{m.sken}</td></tr>)}</tbody></table>
+            {h.majitele.zdroj && <p class="small muted">Zdroj: {h.majitele.zdroj}</p>}
+          </details> : null}
+        </article>
+      ))}
+    </section>}
+
+    <section>
+      <h2>Kdo tu žil</h2>
+      {groups.length === 0 ? <p class="m-muted">Zatím nikdo doložen.</p> : <div class="misto-groups">
+        {groups.map((g) => (
+          <div class="m-group">
+            <h4><span class="m-dot" style={`background:${g.color}`}></span>{g.name}<span class="m-n">{g.people.length}</span></h4>
+            <ul class="misto-people">{g.people.map((x) => (
+              <li><a class="m-person" href={`${d.urls.person}${x.slug}/`}>{x.name}</a> <span class="m-yrs">{x.yrs}</span>
+                {x.here.length > 0 && <span class="misto-here">{x.here.map((e) => <span title={WORD[e[2]]}>{SIGN[e[2]]} {e[1]}</span>)}</span>}</li>
+            ))}</ul>
+          </div>
+        ))}
+      </div>}
+    </section>
+
+    {timeline.length > 0 && <section>
+      <h2>Co se tu stalo</h2>
+      <p class="small muted">* narození · × sňatek · † úmrtí · ⌂ bydliště (rok z údajů)</p>
+      <ul class="misto-time">{timeline.map((e) => (
+        <li><span class="misto-y">{e[1]}</span><span class="misto-sign">{SIGN[e[2]]}</span>
+          <span><i class="m-dot" style={`background:${lineColor(d.people[e[0]].k)}`}></i><a href={`${d.urls.person}${d.people[e[0]].slug}/`}>{d.people[e[0]].name}</a> <span class="muted">{WORD[e[2]]}</span></span></li>
+      ))}</ul>
+    </section>}
+  </div>
+</Base>
+
+<script>
+  // posuvník tehdy/dnes: vpravo se odkrývá dnešní letecký snímek
+  for (const fig of document.querySelectorAll<HTMLElement>('.dum-mapa')) {
+    const range = fig.querySelector<HTMLInputElement>('input[type=range]');
+    const top = fig.querySelector<HTMLElement>('.dum-tehdy');
+    if (!range || !top) continue;
+    const set = () => { top.style.clipPath = `inset(0 ${+range.value}% 0 0)`; };
+    range.addEventListener('input', set);
+    set();
+  }
+</script>

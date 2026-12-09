@@ -269,3 +269,39 @@
 .mista .m-zoom button:hover { background: var(--sunk); color: var(--ink); }
 .mista .m-zoom svg { stroke: currentColor; stroke-width: 1.8; fill: none; }
 .m-lab.is-crowded:not(.is-sel) { display: none; }   /* map-core geometry: no clear place at this zoom */
+
+/* ---------- stránka obce (/misto/<slug>/) ---------- */
+.misto h1 { margin-bottom: .1em; }
+.misto .misto-bar { max-width: 30rem; margin: var(--sp-2) 0 var(--sp-4); }
+.misto .misto-top { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr); gap: var(--sp-5); align-items: start; }
+@media (max-width: 860px) { .misto .misto-top { grid-template-columns: 1fr; } }
+.misto .misto-map { aspect-ratio: 720 / 340; border: 1px solid var(--rule); box-shadow: var(--e-1); }
+.misto .misto-facts h3 { font-size: var(--fs-meta); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); margin: var(--sp-4) 0 var(--sp-2); font-family: var(--font-sans); }
+.misto .m-decades { margin-top: 0; }
+.misto .misto-routes { margin: 0; padding-left: 1.1rem; font-size: var(--fs-small); color: var(--ink-2); }
+.misto .misto-routes li { margin-bottom: var(--sp-1); }
+.misto .misto-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0 var(--sp-5); }
+.misto .misto-people { list-style: none; margin: 0; padding: 0; }
+.misto .misto-people li { border-top: 1px solid var(--rule); padding: var(--sp-1) 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-2); }
+.misto .misto-people .m-person { padding-block: 0; }
+.misto .misto-here { margin-left: auto; display: inline-flex; gap: var(--sp-2); font-size: var(--fs-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.misto .misto-time { list-style: none; margin: 0; padding: 0; max-width: 46rem; }
+.misto .misto-time li { display: grid; grid-template-columns: 3rem 1.2rem 1fr; gap: var(--sp-2); border-top: 1px solid var(--rule); padding: var(--sp-1) 0; font-size: var(--fs-small); }
+.misto .misto-y { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.misto .misto-sign { font-weight: 700; text-align: center; color: var(--ink-2); }
+.misto .m-dot { display: inline-block; margin-right: var(--sp-2); vertical-align: .05rem; }
+.misto-houses .dum { border: 1px solid var(--rule); border-radius: var(--r-2); background: var(--surface); padding: var(--sp-3) var(--sp-4) var(--sp-4); margin-bottom: var(--sp-4); max-width: 52rem; }
+.misto-houses .dum-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+.misto-houses .dum-head h3 { margin: 0; }
+.misto-houses .dum-stav { margin: var(--sp-1) 0 var(--sp-3); font-family: var(--font-serif); }
+.misto-houses .dum-mapa { margin: 0 0 var(--sp-3); }
+.misto-houses .dum-cmp { position: relative; overflow: hidden; border: 1px solid var(--rule); border-radius: var(--r-1); background: var(--sunk); }
+.misto-houses .dum-cmp img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.misto-houses .dum-cmp:has(.dum-dnes) .dum-tehdy { position: absolute; inset: 0; }
+.misto-houses .dum-pin { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid #c0392b; border-radius: 50%; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.misto-houses .dum-slider { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-meta); color: var(--ink-2); margin-top: var(--sp-2); }
+.misto-houses .dum-slider input { flex: 1; accent-color: var(--accent); }
+.misto-houses .dum-lidi { margin: 0 0 var(--sp-2); padding-left: 1.1rem; }
+.misto-houses .dum-maj table { border-collapse: collapse; font-size: var(--fs-small); margin-top: var(--sp-2); }
+.misto-houses .dum-maj td { border-top: 1px solid var(--rule); padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; vertical-align: top; }
+.misto-houses .dum-maj summary { cursor: pointer; color: var(--accent); }

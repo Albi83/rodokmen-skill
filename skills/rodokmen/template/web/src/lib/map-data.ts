@@ -17,6 +17,14 @@ const S = site as unknown as {
 
 export const slugOf = (p: RawPlace) => p.slug || p.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const RAW = S.places;
+export interface House { id: string; place: string; obec: string; cp: number; doba?: string; stav?: string; stav_text?: string;
+  lidi: { slug: string | null; text: string }[]; kontext?: string;
+  mapa?: { obrazek?: string; popis?: string; zdroj?: string; odkaz?: string } | null;
+  majitele?: { zdroj?: string; rada: { rok?: number; kdo: string; jak?: string; sken?: string }[] } | null;
+  dnes?: { img: string; w: number; h: number; dum: [number, number] | null } | null }
+export const HOUSES_META = ((site as unknown as { houses?: { nadpis?: string; uvod?: string[]; jak_cist?: string; zdroj_dnes?: string } }).houses) ?? {};
+export const HOUSES: House[] = ((site as unknown as { houses?: { domy?: House[] } }).houses?.domy) ?? [];
+export const personName = (slug: string) => S.people[slug]?.name ?? slug;
 const EVENTS = S.events ?? [];
 const living = (slug: string) => { const p = S.people[slug]; return !p || !!p.living || /Žijící/.test(p.note ?? ''); };
 
@@ -64,6 +72,7 @@ export function mapData(): MapData {
       slug, name: p.name, short: g?.kratce ?? p.name, cluster: g?.kraj ?? 'X', lat: p.lat, lon: p.lon, lab: g?.popisek ?? [13, 4],
       hyp: p.hypothesis || !years ? 1 : 0, n: segs.reduce((a, s) => a + s.who.length, 0), segs, years,
       decs: [...new Set(ys.map(decadeOf))].sort((a, b) => a - b),
+      evs: pres.map((x) => [pIx(x.p), x.y, x.t] as [number, number, string]),
     };
   });
   for (const x of presence) {
@@ -123,12 +132,12 @@ export function mapData(): MapData {
 
   const data: MapData = {
     lang: 'cs', places, routes, people,
-    houses: places.map(() => []),
+    houses: places.map((p) => HOUSES.filter((h) => h.place === p.slug).map((h) => ({ cp: h.cp, id: h.id, text: h.stav_text, map: !!h.mapa }))),
     caps: DECADES.map((d, i) => cap(`${d}–${d + 9}`, perDec[i].p, perDec[i].v)),
     capAll: cap('Celé období', new Set(presence.map((x) => x.p)).size, new Set(presence.map((x) => x.pl)).size),
     hist: perDec.map((x) => x.p),
     note: null,
-    urls: { person: '/osoba/', place: '/mista/?obec=' },
+    urls: { person: '/osoba/', place: '/misto/' },
     colors,
     first,
     s,

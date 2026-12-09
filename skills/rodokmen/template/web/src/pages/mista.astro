@@ -72,7 +72,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
         <ul class="m-vlist">
           {list.map(({ p, i }) => (
             <li>
-              <a href={`${d.urls.place}${p.slug}`} data-open={i}>
+              <a href={`${d.urls.place}${p.slug}/`} data-open={i}>
                 <span class="m-v-body">
                   <span class="m-v-head"><span class="m-v-name">{p.name}</span><span class="m-v-meta">{p.years ? `${p.years[0]}–${p.years[1]}` : s.hyp} · {s[`sub_${p.slug}`].split(' · ')[1]}</span></span>
                   <span class="m-v-bar" aria-hidden="true">{p.segs.map((g) => <i style={`flex:${g.who.length};background:${lineColor(g.k)}`}></i>)}</span>

@@ -38,6 +38,7 @@ export interface MapPlace {
   segs: { k: number; who: number[] }[];   // by family line (k 0 = parents and grandparents), indexes into people
   years: [number, number] | null;
   decs: number[];                 // decades with an attested ancestor there
+  evs: [number, number, string][]; // [person index, year, type] – kdo tu kdy byl (stránka obce)
 }
 export interface MapRoute { from: number; to: number; k: number; ys: number[]; who: number[]; idx: number; sign: 1 | -1 }
 export interface MapPerson { slug: string; name: string; yrs: string; k: number; places: number[] }
@@ -225,7 +226,7 @@ export function svgInner(d: MapData, g: Geom, r: number[], o: SvgOpts): string {
     const cls = `mk${o.sel === i ? ' is-sel' : ''}`;
     const attrs = `class="${cls}" data-i="${i}" data-s="all" transform="translate(${f1(x)},${f1(y)})"`;
     return o.interactive
-      ? `<a ${attrs} href="${d.urls.place}${p.slug}" aria-label="${escA(label)}">${inner}</a>`
+      ? `<a ${attrs} href="${d.urls.place}${p.slug}/" aria-label="${escA(label)}">${inner}</a>`
       : `<g ${attrs} aria-hidden="true">${inner}</g>`;
   }).join('') + '</g>';
   if (o.labels) {

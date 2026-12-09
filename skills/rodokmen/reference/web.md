@@ -2,7 +2,7 @@
 
 Web je statický (Astro + vyhledávání Pagefind), data bere z `data/` přes `tools/export_web.py`.
 Stránky: úvod (lákadlo, statistiky, zajímavosti, mapa, rody, vějíř), příběh, zajímavosti, rody, stránka rodu,
-mapa (OpenStreetMap), Místa (schéma obcí s rody, oblouky z místa narození do místa sňatku a časovou osou po desetiletích; z webu Matrika), vějíř přes celou obrazovku s hledáním, seznam předků, zápisy (s výřezem, rámečkem, přepisem
+mapa (OpenStreetMap), Místa a stránka každé obce (okolí, kdo tu žil, události, domy předků na mapě stabilního katastru s posuvníkem tehdy/dnes), Doby a události (co se dělo v českých zemích a kdo z rodiny to zažil, texty v `web/src/lib/doby.json`), Kalendář (výročí podle dne), Místa (schéma obcí s rody, oblouky z místa narození do místa sňatku a časovou osou po desetiletích; z webu Matrika), vějíř přes celou obrazovku s hledáním, seznam předků, zápisy (s výřezem, rámečkem, přepisem
 a překladem), stránka osoby, rodiny, „Co hledáme“, výzkumný deník, hledání.
 
 ## Příkazy (ve složce `web/`)

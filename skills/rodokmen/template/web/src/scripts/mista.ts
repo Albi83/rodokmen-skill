@@ -281,7 +281,7 @@ function start(root: HTMLElement, d: MapData) {
       + hl
       + `<div class="m-decades" aria-hidden="true"><div class="m-dstrip">${strip}</div><div class="m-dlab"><span>${DECADES[0]}</span><span>${DECADES[Math.floor(DECADES.length / 2)]}</span><span>2000</span></div></div>`
       + `<section><h3>${esc(s.people)}</h3>${groups || `<p class="m-muted">${esc(s.hyp)}</p>`}</section>`
-      ;
+      + `<p class="m-open"><a href="${d.urls.place}${p.slug}/">Stránka obce →</a></p>`;
   }
 
   function wire(host: HTMLElement) {

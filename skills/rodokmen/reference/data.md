@@ -74,6 +74,19 @@ P = {
 `{"<klic>": {"boxes": [[x0, y0, x1, y1]], "status": "ok", "note": ""}}` – zlomky šířky/výšky obrázku `vyrezy/<klic>.jpg`.
 Zapisuje `ramecek.py`. Rámeček má obepnout celý čtený zápis (ne jen jméno).
 
+## `domy.json` (volitelné)
+
+Domy předků na mapách stabilního katastru (indikační skici; `portaly.md`). Web je ukáže na stránce obce `/misto/<obec>/`:
+`{"nadpis", "uvod": [], "jak_cist", "domy": [{"id": "radotice-1", "obec": "Radotice", "cp": 1, "doba": "1797 až 1871",
+"stav": "nalezeno" | "cekame", "stav_text", "lidi": [{"k": 8, "text": "…"}], "kontext": "… {8} …",
+"mapa": {"obrazek": "/domy/radotice_1.jpg", "popis", "zdroj", "odkaz", "georef": {"dnes": "Radotice čp. 1",
+"presnost_m": 30, "body": [{"px": [x, y], "lat", "lon", "co": "levý horní roh"}]}},
+"majitele": {"zdroj", "rada": [{"rok": 1739, "kdo": "…", "jak": "koupí", "sken": "G 624 fol. 229"}]}}]}`.
+`obec` = název jako v `mista.json`; `{k}` v kontextu se nahradí jménem. Výřez skici patří do `web/public/domy/`. Body
+`georef`: tři rohy výřezu (levý horní, pravý horní, levý dolní; v pixelech výřezu a WGS84), volitelně „dům: …“ (bod domu).
+Pak `tools/dnes_domy.py` (přes brzdu) uloží dnešní ortofoto ČÚZK (CC BY 4.0) do `web/public/domy/dnes/` a seznam do
+`data/dnes_domy.json`. Archivní skici nejsou otevřená data – na web jen výřezy. Podle webu Matrika (lunashirley).
+
 ## `mista.json`
 `{"Holice": {"re": "Holic", "dotaz": "Holice, Česko", "lat": 50.066, "lon": 15.986}}` – `re` je regulární výraz hledaný
 ve faktech osob (kmen slova, aby sedělo skloňování: „Holic“ najde Holice i v Holicích). Spravuje `mista.py`.
