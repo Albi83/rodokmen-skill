@@ -1,7 +1,7 @@
 ---
 // Místa: obce předků jako schéma – kroužek za obec rozdělený podle rodů, oblouky „kam se kdo vdával nebo ženil“
 // (z místa narození do místa sňatku), časová osa po desetiletích s přehráváním a panel obce s lidmi.
-// Převzato z webu Matrika (lunashirley/rodokmen-matrika, MIT) a upraveno pro data tohoto skillu (bez reliéfu,
+// Převzato z webu Matrika (lunashirley/rodokmen-matrika, MIT) a upraveno pro data tohoto skillu (podklad OpenStreetMap místo reliéfu,
 // stránek obcí a domů). Vše se kreslí při stavbě (src/lib/map-core.ts); src/scripts/mista.ts hýbe stejnými prvky.
 import Base from '../layouts/Base.astro';
 import '../styles/mista.css';
@@ -45,7 +45,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
           <button type="button" data-cl="B" aria-pressed="false">{s.B}</button>
           <button type="button" data-cl="D" aria-pressed="false">{s.D}</button>
         </div>}
-        <svg class="m-svg" data-map="desk" width={DW} height={DH} viewBox={`0 0 ${DW} ${DH}`} role="group" aria-label={s.map} set:html={desk} /><div class="m-zoom js-only" data-zoom-for="desk"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div>
+        <svg class="m-svg" data-map="desk" width={DW} height={DH} viewBox={`0 0 ${DW} ${DH}`} role="group" aria-label={s.map} set:html={desk} /><span class="m-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><div class="m-zoom js-only" data-zoom-for="desk"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div>
         <aside class="m-place" aria-labelledby="m-p-title" hidden></aside>
       </div>
       <div class="m-phone">
@@ -54,7 +54,7 @@ const json = JSON.stringify(d).replace(/</g, '\\u003c');
           <button type="button" data-cl="B" aria-pressed="true">{s.B}</button>
           <button type="button" data-cl="D" aria-pressed="false">{s.D}</button>
         </div>}
-        <div class="m-portrait"><svg class="m-svg" data-map="port" viewBox={`0 0 ${PW} ${PH}`} role="group" aria-label={s.map} set:html={port} /><div class="m-zoom js-only" data-zoom-for="port"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div></div>
+        <div class="m-portrait"><svg class="m-svg" data-map="port" viewBox={`0 0 ${PW} ${PH}`} role="group" aria-label={s.map} set:html={port} /><span class="m-osm">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span><div class="m-zoom js-only" data-zoom-for="port"><button type="button" data-z="in" aria-label="Přiblížit" title="Přiblížit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button><button type="button" data-z="out" aria-label="Oddálit" title="Oddálit"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h10"/></svg></button></div></div>
         <div class="m-chips js-only"></div>
       </div>
       <div class="m-scrub js-only" data-all="1">

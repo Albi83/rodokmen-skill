@@ -84,7 +84,30 @@ export function radii(d: MapData, rMin: number, rMax: number): number[] {
   return rs.map((r) => rMin + (rMax - rMin) * (hi === lo ? 0 : (r - lo) / (hi - lo)));
 }
 
+/** Podkladová mapa: dlaždice OpenStreetMap. Každá se umístí rohy do projekce schématu (uvnitř jedné dlaždice je rozdíl
+ *  mezi jejich projekcí a touto zanedbatelný); úroveň přiblížení podle měřítka, aby dlaždice měla na obrazovce ~300 px. */
+export interface Tile { k: string; href: string; x: number; y: number; w: number; h: number }
+export function tiles(v: View, W: number, H: number): Tile[] {
+  let z = Math.round(Math.log2((40075.017 * Math.cos((v.lat * Math.PI) / 180) * v.s) / 300));
+  z = Math.max(4, Math.min(16, z));
+  const n = 2 ** z, px = projector(v, W, H);
+  const lonAt = (x: number) => v.lon + (x - W / 2) / (KX * v.s), latAt = (y: number) => v.lat - (y - H / 2) / (KY * v.s);
+  const tx = (lon: number) => Math.floor(((lon + 180) / 360) * n);
+  const ty = (lat: number) => { const r = (lat * Math.PI) / 180; return Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n); };
+  const lonOf = (x: number) => (x / n) * 360 - 180, latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
+  const x0 = Math.max(0, tx(lonAt(0))), x1 = Math.min(n - 1, tx(lonAt(W))), y0 = Math.max(0, ty(latAt(0))), y1 = Math.min(n - 1, ty(latAt(H)));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 120) return [];
+  const out: Tile[] = [];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const [ax, ay] = px(lonOf(x), latOf(y)), [bx, by] = px(lonOf(x + 1), latOf(y + 1));
+    out.push({ k: `${z}/${x}/${y}`, href: `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, x: ax, y: ay, w: bx - ax + 0.6, h: by - ay + 0.6 });
+  }
+  return out;
+}
+export const tileSvg = (t: Tile) => `<image data-k="${t.k}" href="${t.href}" x="${f1(t.x)}" y="${f1(t.y)}" width="${f1(t.w)}" height="${f1(t.h)}" preserveAspectRatio="none"/>`;
+
 export interface Geom {
+  tiles: Tile[];
   marks: [number, number][];
   labels: { x: number; y: number; anchor: 'start' | 'end'; crowd?: boolean }[];
   arcs: { d: string; head: string }[];
@@ -133,6 +156,7 @@ function placeNote(d: MapData, marks: [number, number][], labels: Geom['labels']
 export function geometry(d: MapData, v: View, W: number, H: number, r: number[], full = false): Geom {
   const px = projector(v, W, H);
   const marks = d.places.map((p) => px(p.lon, p.lat));
+  const tl = tiles(v, W, H);
   // Labels keep clear of each other and of the marks: the biggest villages place first on their hand-set side (GEO);
   // a label that would cover one already placed tries the other side, then a step up or down, and takes the clearest;
   // where none is clear (the whole region at once), the smaller village's label waits for a zoom or a selection.
@@ -173,7 +197,7 @@ export function geometry(d: MapData, v: View, W: number, H: number, r: number[],
     return { d: `M${f1(sx)},${f1(sy)}Q${f1(cx)},${f1(cy)} ${f1(ex)},${f1(ey)}`, head: `translate(${f1(mx)},${f1(my)}) rotate(${f1((Math.atan2(ty, tx) * 180) / Math.PI)})` };
   });
   const note = d.note ? placeNote(d, marks, labels, r, W, H, full) : null;
-  return { marks, labels, arcs, note };
+  return { tiles: tl, marks, labels, arcs, note };
 }
 
 /** Fill colour of a family line (barva rodu z dat; 0 = rodiče a prarodiče). */
@@ -205,7 +229,7 @@ export interface SvgOpts extends MarkOpts { interactive: boolean; full?: boolean
 
 /** Everything inside the <svg>: relief, arcs, marks, labels, note. Elements carry data-i for the island. */
 export function svgInner(d: MapData, g: Geom, r: number[], o: SvgOpts): string {
-  let out = '';
+  let out = o.interactive ? `<g class="m-tiles" aria-hidden="true">${g.tiles.map(tileSvg).join('')}</g>` : '';
   if (o.arcs !== false) {
     out += '<g class="m-arcs">' + d.routes.map((rt, i) => {
       const w = Math.min(4.6, 1.5 + 1.1 * (rt.ys.length - 1)) * (rt.k === 0 ? 1.25 : 1);

@@ -131,10 +131,12 @@
 @keyframes m-panel-in { from { opacity: 0; transform: translateX(calc(var(--travel-m) * var(--dir, 1))); } to { opacity: 1; transform: none; } }
 .mista .m-listh, .mista .m-p-head + * h3, .mista section > h3 { font-size: var(--fs-meta); font-weight: 700; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--ink-3); margin: var(--sp-4) 0 var(--sp-2); }
 .mista .m-listwrap { margin-top: var(--sp-5); }
-.mista .m-vlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); column-gap: var(--sp-5); }
+.mista .m-vlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; align-items: start; }   /* karty jako na stránce Jména: 4 / 2 / 1 */
+@media (max-width: 1000px) { .mista .m-vlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .mista .m-vlist { grid-template-columns: 1fr; } }
 .mista .m-vlist li { display: flex; }
-.mista .m-vlist a { width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--rule); padding: var(--sp-3) var(--sp-1); display: flow-root; cursor: pointer; color: var(--ink); min-height: var(--target); transition: background-color var(--dur-hover) var(--ease-enter); }
-.mista .m-vlist a:hover, .mista .m-vlist a.is-on { background: var(--sunk); }
+.mista .m-vlist a { width: 100%; text-align: left; font: inherit; background: none; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem .9rem; display: flow-root; cursor: pointer; color: var(--ink); min-height: var(--target); transition: background-color var(--dur-hover) var(--ease-enter); }
+.mista .m-vlist a:hover, .mista .m-vlist a.is-on { background: var(--sunk); border-color: var(--accent); }
 /* the picture floats, so the lead sentence runs on under it at full width on a phone */
 .mista .m-v-ph { float: left; width: 4rem; height: 4rem; margin: 2px var(--sp-3) var(--sp-1) 0; border-radius: var(--r-1); overflow: hidden; background: var(--sunk); }
 .mista .m-v-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -143,9 +145,9 @@
 .mista .m-v-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); }
 .mista .m-v-name { font-weight: 600; }
 .mista .m-v-meta { font-size: var(--fs-meta); color: var(--ink-3); font-variant-numeric: tabular-nums; text-align: right; }
-.mista .m-v-bar { display: flex; margin-top: 3px; height: 4px; gap: 1px; border-radius: 2px; overflow: hidden; }
+.mista .m-v-bar { display: flex; margin-top: 6px; height: 6px; gap: 1px; border-radius: 2px; overflow: hidden; }
 .mista .m-v-bar i { display: block; min-width: 2px; }
-.mista .m-v-lines { display: flex; margin-top: 3px; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-meta); color: var(--ink-2); }
+.mista .m-v-lines { display: flex; margin-top: 6px; flex-wrap: wrap; gap: 0 var(--sp-3); font-size: var(--fs-meta); color: var(--ink-2); }
 .mista .m-v-lines i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
 .mista .m-v-lead { display: block; margin-top: var(--sp-1); font: 400 var(--fs-small)/1.45 var(--font-serif); color: var(--ink-2); }
 .mista .m-p-lead { margin: var(--sp-2) 0 0; font: 400 var(--fs-small)/1.5 var(--font-serif); color: var(--ink-2); }
@@ -305,3 +307,8 @@
 .misto-houses .dum-maj table { border-collapse: collapse; font-size: var(--fs-small); margin-top: var(--sp-2); }
 .misto-houses .dum-maj td { border-top: 1px solid var(--rule); padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; vertical-align: top; }
 .misto-houses .dum-maj summary { cursor: pointer; color: var(--accent); }
+/* Podkladová mapa (OpenStreetMap) pod schématem: tlumená, aby kroužky a oblouky zůstaly hlavní */
+.mista .m-tiles { pointer-events: none; }
+.mista .m-tiles image { opacity: .5; filter: grayscale(.55) sepia(.12); }
+.mista .m-osm { position: absolute; right: 4px; bottom: 2px; z-index: 2; font-size: 11px; color: var(--ink-3); background: rgba(255,255,255,.75); padding: 0 4px; border-radius: 3px; }
+.mista .m-osm a { color: inherit; }

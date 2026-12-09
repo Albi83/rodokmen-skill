@@ -72,7 +72,9 @@ const usesNoline = sections.some(([, list]) => list.some((g) => g.rozpis.some((r
 </Base>
 
 <style>
-  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 0.8rem; margin-bottom: 1.5rem; }
+  .names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 0.8rem; margin-bottom: 1.5rem; }
+  @media (max-width: 1000px) { .names { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .names { grid-template-columns: 1fr; } }
   .name-card { padding: 0.7rem 0.9rem; }
   .name-card summary { cursor: pointer; list-style: none; display: grid; gap: 0.35rem; }
   .name-card summary::-webkit-details-marker { display: none; }

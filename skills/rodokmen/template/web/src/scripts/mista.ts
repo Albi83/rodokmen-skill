@@ -3,7 +3,7 @@
 // Zoom between the whole strip and one landscape, the decade scrubber with play, the village panel (side panel on
 // desktop, bottom sheet on phones), "show this person's places and moves". Geometry comes from map-core.ts, the
 // code the build used, so nothing jumps when the island starts. Motion follows the tokens.
-import { setup, BOUNDS, DECADES, FIT, KX, KY, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
+import { tileSvg, setup, BOUNDS, DECADES, FIT, KX, KY, fit, geometry, lineColor, placeState, placesOf, radii, routeState, type Cluster, type Geom, type MapData, type MapPlace, type View } from '../lib/map-core';
 
 const root = document.getElementById('mista');
 const dataEl = document.getElementById('map-data');
@@ -38,7 +38,19 @@ function start(root: HTMLElement, d: MapData) {
     const byI = <T extends Element>(els: T[]) => { const m: T[] = []; els.forEach((e) => (m[+e.getAttribute('data-i')!] = e)); return m; };
     const markBy = byI(marks), labBy = byI(labels), arcBy = byI(arcs);
 
+    const tileG = svg.querySelector('.m-tiles');
     function apply(g: Geom) {
+      if (tileG) {   // podkladové dlaždice: stejné se jen posunou, nové přibudou, staré zmizí (žádné problikávání)
+        const have = new Map([...tileG.children].map((e) => [e.getAttribute('data-k')!, e]));
+        const keep = new Set<string>();
+        for (const t of g.tiles) {
+          keep.add(t.k);
+          const e = have.get(t.k);
+          if (e) { e.setAttribute('x', t.x.toFixed(1)); e.setAttribute('y', t.y.toFixed(1)); e.setAttribute('width', t.w.toFixed(1)); e.setAttribute('height', t.h.toFixed(1)); }
+          else tileG.insertAdjacentHTML('beforeend', tileSvg(t));
+        }
+        if (g.tiles.length) have.forEach((e, k) => { if (!keep.has(k)) e.remove(); });
+      }
       g.marks.forEach(([mx, my], i) => markBy[i]?.setAttribute('transform', `translate(${mx.toFixed(1)},${my.toFixed(1)})`));
       g.labels.forEach((l, i) => { const e = labBy[i]; if (!e) return; e.setAttribute('x', l.x.toFixed(1)); e.setAttribute('y', l.y.toFixed(1)); e.setAttribute('text-anchor', l.anchor); });
       g.arcs.forEach((a, i) => { const e = arcBy[i]; if (!e) return; e.querySelector('.ar-line')!.setAttribute('d', a.d); e.querySelector('.ar-head')!.setAttribute('transform', a.head); });
