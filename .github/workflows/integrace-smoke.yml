@@ -32,3 +32,5 @@ jobs:
         run: |
           python -m pytest -q tests/precteno/test_precteno.py \
             -k 'test_hit_by_id or test_hit_by_signature_substring or test_snimek_filter or test_diary_row_matches_whole_word_only or test_miss_exits_1 or test_usage_error_exits_2'
+      - name: Demo family chronicle HTML smoke test
+        run: python -m pytest -q tests/kniha/test_smoke.py
