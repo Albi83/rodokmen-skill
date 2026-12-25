@@ -25,6 +25,8 @@ jobs:
             skills/rodokmen/tools/naslepo.py \
             skills/rodokmen/tools/kniha.py \
             skills/rodokmen/tools/sazba.py \
+            skills/rodokmen/tools/kniha_podklady.py \
+            skills/rodokmen/tools/stara_mapa.py \
             skills/rodokmen/tools/novy_projekt.py
       - name: Blind reading preparation tests
         run: python -m pytest -q tests/nastroje/test_naslepo.py
