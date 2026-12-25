@@ -13,7 +13,7 @@ Vytvoří:  <složka>/naslepo/001.jpg …     obrázky bez jmen
           <složka>/klic.json             číslo → klíč zápisu; kontrolor otevře AŽ po odevzdání čtení
 Pořadí auditu: nejdřív zápisy s nejistým čtením „(?)“, pak od nejmladších předků (chyba dole znehodnotí celou větev).
 """
-import glob, json, os, shutil, struct, subprocess, sys
+import glob, json, os, shutil, struct, subprocess, sys, tempfile
 
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8
     if hasattr(_s, "reconfigure"):
@@ -93,10 +93,16 @@ def main():
     if len(args) < 2 or args[0].startswith("-"):
         sys.exit(__doc__.strip())
     slozka = os.path.abspath(args[0])
+    pracovni = os.path.realpath(os.path.join(ROOT, "pracovni"))
+    cil = os.path.realpath(slozka)
+    try:
+        uvnitr_pracovni = os.path.normcase(os.path.commonpath((pracovni, cil))) == os.path.normcase(pracovni)
+    except ValueError:  # například jiný disk ve Windows
+        uvnitr_pracovni = False
+    if not uvnitr_pracovni or os.path.normcase(cil) == os.path.normcase(pracovni):
+        sys.exit("Pracovní výstup musí být v samostatné podsložce pracovni/ – mimo ni nic nezapisuji.")
     if os.path.isdir(slozka) and os.listdir(slozka):
         sys.exit(f"{slozka} není prázdná (třeba dřívější kontrola) – zvol jinou složku.")
-    if os.path.relpath(slozka, ROOT).split(os.sep)[0] in ("web", "data"):
-        sys.exit("Obrázky pro kontrolu nepatří do web/ ani data/ – zvol složku v pracovni/.")
     zaznamy = {z["klic"]: z for z in data("zaznamy.json")}
     prepisy = data("prepisy.json")
     if args[1] == "--od" and len(args) == 3:
@@ -125,35 +131,26 @@ def main():
         sys.exit("Není co kontrolovat.")
     boxy = data("zvyrazneni.json")
     hotovo = zkontrolovano()   # před vytvořením nové složky
-    os.makedirs(os.path.join(slozka, "naslepo"), exist_ok=True)
-    klic, radky = {}, ["| č. | druh | místo na obrázku (x0,y0,x1,y1) |", "|---|---|---|"]
-    for k in klice:
-        src = obrazek(k)
-        if not src:
-            print("bez obrázku, vynechávám:", k)
-            continue
-        c = f"{len(klic) + 1:03d}"
-        shutil.copyfile(src, os.path.join(slozka, "naslepo", c + ".jpg"))
-        klic[c] = k
-        misto = "; ".join(",".join(map(str, b)) for b in boxy.get(k, {}).get("boxes", [])) or "rámeček chybí – celý obrázek"
-        druh = zaznamy[k].get("druh", "")
-        radky.append(f"| {c} | {DRUH.get(druh, druh or '?')} | {misto} |")
-    with open(os.path.join(slozka, "naslepo", "seznam.md"), "w", encoding="utf-8") as f:
-        f.write("\n".join(radky) + "\n")
-    with open(os.path.join(slozka, "klic.json"), "w", encoding="utf-8") as f:
-        json.dump(klic, f, ensure_ascii=False, indent=1)
-    # Příprava ke kontrole není úspěšně dokončená revize. Zápisy zůstanou v
-    # frontě dokud kontrolor neuloží nezávislý přepis a porovnání.
-    fronta_path = os.path.join(ROOT, "data", "revize_fronta.json")
-    try:
-        with open(fronta_path, encoding="utf-8") as f:
-            fronta = json.load(f)
-    except (OSError, ValueError):
-        fronta = {}
+
+    # Poškozenou nebo nečitelnou frontu nikdy nenahrazuj prázdnou: mohla by
+    # obsahovat jediný záznam o dávkách, které ještě čekají na dokončení.
     for k in klic.values():
         fronta.setdefault(k, os.path.relpath(slozka, ROOT))
-    with open(fronta_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(fronta, f, ensure_ascii=False, indent=1, sort_keys=True)
+    # Atomický zápis: při pádu zůstane původní fronta celá, nikoli napůl JSON.
+    fd, docasny = tempfile.mkstemp(prefix=".revize_fronta-", suffix=".tmp", dir=os.path.dirname(fronta_path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as f:
+            json.dump(fronta, f, ensure_ascii=False, indent=1, sort_keys=True)
+            f.write("\\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(docasny, fronta_path)
+    except BaseException:
+        try:
+            os.unlink(docasny)
+        except OSError:
+            pass
+        raise
     print(f"připraveno {len(klic)} zápisů v {slozka}")
 
 
