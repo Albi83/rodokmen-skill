@@ -36,7 +36,8 @@ def test_audit_skryje_jmena_a_neopakuje(projekt):
     seznam = (k1 / "naslepo" / "seznam.md").read_text(encoding="utf-8")
     assert not any(k in seznam for k in klic.values())
     assert not re.search("[Nn]ov[áa]k", seznam)
-    assert set(json.loads((projekt / "data" / "zkontrolovano.json").read_text(encoding="utf-8"))) == set(klic.values())
+    assert set(json.loads((projekt / "data" / "revize_fronta.json").read_text(encoding="utf-8"))) == set(klic.values())
+    assert not (projekt / "data" / "zkontrolovano.json").exists()
     k2 = projekt / "pracovni" / "kontrola_2"
     assert naslepo(projekt, k2, "--audit", "1").returncode == 0
     assert not set(json.loads((k2 / "klic.json").read_text(encoding="utf-8")).values()) & set(klic.values())
