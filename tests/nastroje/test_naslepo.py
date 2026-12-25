@@ -73,3 +73,13 @@ def test_corrupt_queue_is_preserved_and_no_batch_is_created(projekt):
     assert "revize_fronta.json" in r.stderr
     assert fronta.read_bytes() == puvodni
     assert not cil.exists()
+
+
+
+def test_explicit_repeat_updates_pending_batch_location(projekt):
+    prvni = projekt / "pracovni" / "kontrola_1"
+    druha = projekt / "pracovni" / "kontrola_2"
+    assert naslepo(projekt, prvni, "--audit", "1").returncode == 0
+    assert naslepo(projekt, druha, "--audit", "1", "--znovu").returncode == 0
+    fronta = json.loads((projekt / "data" / "revize_fronta.json").read_text(encoding="utf-8"))
+    assert next(iter(fronta.values())) == "pracovni/kontrola_2"
