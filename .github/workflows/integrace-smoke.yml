@@ -1,0 +1,34 @@
+name: Integrace Matriky - zakladni testy
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/matrika-integrace
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: Python syntax check
+        run: |
+          python -m py_compile \
+            skills/rodokmen/tools/precteno.py \
+            skills/rodokmen/tools/naslepo.py \
+            skills/rodokmen/tools/kniha.py \
+            skills/rodokmen/tools/sazba.py \
+            skills/rodokmen/tools/novy_projekt.py
+      - name: Blind reading preparation tests
+        run: python -m pytest -q tests/nastroje/test_naslepo.py
+      - name: Evidence already-read scans - focused tests
+        run: |
+          python -m pytest -q tests/precteno/test_precteno.py \
+            -k 'test_hit_by_id or test_hit_by_signature_substring or test_snimek_filter or test_diary_row_matches_whole_word_only or test_miss_exits_1 or test_usage_error_exits_2'
