@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Připraví zápisy ke čtení naslepo pro nezávislou kontrolu (postup a zadání: reference/kontroly.md).
-Bez sítě. Do data/ zapisuje jen zkontrolovano.json (který zápis byl v jaké kontrole).
+Bez sítě. Do data/ zapisuje revize_fronta.json (připravené dávky). Úspěšně dokončené kontroly patří samostatně do zkontrolovano.json.
 
 Použití:
   naslepo.py <složka> --od <commit>      zápisy přidané od daného uložení (malá kontrola)
   naslepo.py <složka> --audit <počet>    výběr zápisů přímých předků (velký audit); co už bylo
-                                         v dřívější kontrole (data/zkontrolovano.json), se vynechá (--znovu = nevynechávat)
+                                         v dřívější kontrole nebo čekající frontě, se vynechá (--znovu = nevynechávat)
   naslepo.py <složka> <klíč> [<klíč>…]   jen vyjmenované zápisy
 
 Vytvoří:  <složka>/naslepo/001.jpg …     obrázky bez jmen
