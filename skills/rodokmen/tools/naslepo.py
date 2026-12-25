@@ -134,14 +134,45 @@ def main():
 
     # Poškozenou nebo nečitelnou frontu nikdy nenahrazuj prázdnou: mohla by
     # obsahovat jediný záznam o dávkách, které ještě čekají na dokončení.
+    fronta_path = os.path.join(ROOT, "data", "revize_fronta.json")
+    if os.path.exists(fronta_path):
+        try:
+            with open(fronta_path, encoding="utf-8") as f:
+                fronta = json.load(f)
+        except (OSError, ValueError) as e:
+            sys.exit(f"Nelze bezpečně načíst data/revize_fronta.json ({e}); nic jsem nezměnil.")
+        if not isinstance(fronta, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in fronta.items()):
+            sys.exit("data/revize_fronta.json nemá očekávaný formát; nic jsem nezměnil.")
+    else:
+        fronta = {}
+
+    os.makedirs(os.path.join(slozka, "naslepo"), exist_ok=True)
+    klic, radky = {}, ["| č. | druh | místo na obrázku (x0,y0,x1,y1) |", "|---|---|---|"]
+    for k in klice:
+        src = obrazek(k)
+        if not src:
+            print("bez obrázku, vynechávám:", k)
+            continue
+        c = f"{len(klic) + 1:03d}"
+        shutil.copyfile(src, os.path.join(slozka, "naslepo", c + ".jpg"))
+        klic[c] = k
+        misto = "; ".join(",".join(map(str, b)) for b in boxy.get(k, {}).get("boxes", [])) or "rámeček chybí – celý obrázek"
+        druh = zaznamy[k].get("druh", "")
+        radky.append(f"| {c} | {DRUH.get(druh, druh or '?')} | {misto} |")
+    with open(os.path.join(slozka, "naslepo", "seznam.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(radky) + "\n")
+    with open(os.path.join(slozka, "klic.json"), "w", encoding="utf-8") as f:
+        json.dump(klic, f, ensure_ascii=False, indent=1)
+    # Příprava ke kontrole není úspěšně dokončená revize. Zápisy zůstanou v
+    # frontě dokud kontrolor neuloží nezávislý přepis a porovnání.
     for k in klic.values():
         fronta.setdefault(k, os.path.relpath(slozka, ROOT))
     # Atomický zápis: při pádu zůstane původní fronta celá, nikoli napůl JSON.
     fd, docasny = tempfile.mkstemp(prefix=".revize_fronta-", suffix=".tmp", dir=os.path.dirname(fronta_path))
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             json.dump(fronta, f, ensure_ascii=False, indent=1, sort_keys=True)
-            f.write("\\n")
+            f.write("\n")
             f.flush()
             os.fsync(f.fileno())
         os.replace(docasny, fronta_path)
