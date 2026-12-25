@@ -103,6 +103,21 @@ def main():
         sys.exit("Pracovní výstup musí být v samostatné podsložce pracovni/ – mimo ni nic nezapisuji.")
     if os.path.isdir(slozka) and os.listdir(slozka):
         sys.exit(f"{slozka} není prázdná (třeba dřívější kontrola) – zvol jinou složku.")
+
+    # Frontu načti před jakoukoli další prací; poškozený soubor nesmí vést
+    # k tichému vynechání čekajících revizí ani k částečně vytvořené dávce.
+    fronta_path = os.path.join(ROOT, "data", "revize_fronta.json")
+    if os.path.exists(fronta_path):
+        try:
+            with open(fronta_path, encoding="utf-8") as f:
+                fronta = json.load(f)
+        except (OSError, ValueError) as e:
+            sys.exit(f"Nelze bezpečně načíst data/revize_fronta.json ({e}); nic jsem nezměnil.")
+        if not isinstance(fronta, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in fronta.items()):
+            sys.exit("data/revize_fronta.json nemá očekávaný formát; nic jsem nezměnil.")
+    else:
+        fronta = {}
+
     zaznamy = {z["klic"]: z for z in data("zaznamy.json")}
     prepisy = data("prepisy.json")
     if args[1] == "--od" and len(args) == 3:
@@ -113,10 +128,8 @@ def main():
         klice = [k for k in zaznamy if k not in stare]
     elif args[1] == "--audit" and len(args) >= 3 and args[2].isdigit():
         hotove = set() if "--znovu" in args else set(zkontrolovano())
-        fronta_p = os.path.join(ROOT, "data", "revize_fronta.json")
-        if "--znovu" not in args and os.path.isfile(fronta_p):
-            with open(fronta_p, encoding="utf-8") as f:
-                hotove.update(json.load(f))
+        if "--znovu" not in args:
+            hotove.update(fronta)
         cisla = predci()
         klice = sorted((k for k in cisla if k in zaznamy and k not in hotove and obrazek(k)),
                        key=lambda k: ("(?)" not in prepisy.get(k, {}).get("orig", ""), cisla[k], k))
@@ -131,20 +144,6 @@ def main():
         sys.exit("Není co kontrolovat.")
     boxy = data("zvyrazneni.json")
     hotovo = zkontrolovano()   # před vytvořením nové složky
-
-    # Poškozenou nebo nečitelnou frontu nikdy nenahrazuj prázdnou: mohla by
-    # obsahovat jediný záznam o dávkách, které ještě čekají na dokončení.
-    fronta_path = os.path.join(ROOT, "data", "revize_fronta.json")
-    if os.path.exists(fronta_path):
-        try:
-            with open(fronta_path, encoding="utf-8") as f:
-                fronta = json.load(f)
-        except (OSError, ValueError) as e:
-            sys.exit(f"Nelze bezpečně načíst data/revize_fronta.json ({e}); nic jsem nezměnil.")
-        if not isinstance(fronta, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in fronta.items()):
-            sys.exit("data/revize_fronta.json nemá očekávaný formát; nic jsem nezměnil.")
-    else:
-        fronta = {}
 
     os.makedirs(os.path.join(slozka, "naslepo"), exist_ok=True)
     klic, radky = {}, ["| č. | druh | místo na obrázku (x0,y0,x1,y1) |", "|---|---|---|"]
