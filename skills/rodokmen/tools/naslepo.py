@@ -143,8 +143,6 @@ def main():
     if not klice:
         sys.exit("Není co kontrolovat.")
     boxy = data("zvyrazneni.json")
-    hotovo = zkontrolovano()   # před vytvořením nové složky
-
     os.makedirs(os.path.join(slozka, "naslepo"), exist_ok=True)
     klic, radky = {}, ["| č. | druh | místo na obrázku (x0,y0,x1,y1) |", "|---|---|---|"]
     for k in klice:
@@ -165,7 +163,7 @@ def main():
     # Příprava ke kontrole není úspěšně dokončená revize. Zápisy zůstanou v
     # frontě dokud kontrolor neuloží nezávislý přepis a porovnání.
     for k in klic.values():
-        fronta.setdefault(k, os.path.relpath(slozka, ROOT))
+        fronta[k] = os.path.relpath(slozka, ROOT)
     # Atomický zápis: při pádu zůstane původní fronta celá, nikoli napůl JSON.
     fd, docasny = tempfile.mkstemp(prefix=".revize_fronta-", suffix=".tmp", dir=os.path.dirname(fronta_path))
     try:
