@@ -52,3 +52,24 @@ def test_neprepise_hotovou_kontrolu_a_odmitne_neznamy_zapis(projekt):
     assert r.returncode != 0 and not (projekt / "web" / "public" / "k").exists()
     r = naslepo(projekt, projekt / "pracovni" / "x", "neexistuje")
     assert r.returncode != 0 and "Neznámé zápisy" in r.stderr
+
+
+
+def test_output_must_stay_inside_pracovni(projekt):
+    mimo = projekt / "jinde"
+    r = naslepo(projekt, mimo, "--audit", "1")
+    assert r.returncode != 0
+    assert "podsložce pracovni" in r.stderr
+    assert not mimo.exists()
+
+
+def test_corrupt_queue_is_preserved_and_no_batch_is_created(projekt):
+    fronta = projekt / "data" / "revize_fronta.json"
+    puvodni = b'{"rozpracovana-davka": '
+    fronta.write_bytes(puvodni)
+    cil = projekt / "pracovni" / "kontrola_poskozena_fronta"
+    r = naslepo(projekt, cil, "--audit", "1")
+    assert r.returncode != 0
+    assert "revize_fronta.json" in r.stderr
+    assert fronta.read_bytes() == puvodni
+    assert not cil.exists()
