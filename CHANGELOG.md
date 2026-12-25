@@ -1,3 +1,19 @@
+## 0.13.2 – 26. 12. 2026
+
+Výběrové rozšíření forku o pomocné funkce z Rodokmen Matrika. Stávající formát genealogických dat,
+vějíř a vzhled rodinného webu se nemění.
+
+**Nové**
+- `precteno.py`: rychlá kontrola, které zápisy a snímky už byly zpracované.
+- `naslepo.py`: příprava anonymních dávek pro nezávislou kontrolu; připravená dávka se nepovažuje za dokončenou revizi.
+- Volitelná tištěná rodinná kniha HTML/PDF a samostatné mapové podklady.
+
+**Bezpečnost a omezení**
+- Příprava nezávislé kontroly zapisuje pouze čekající frontu; poškozenou frontu odmítne a zapisuje ji atomicky.
+- Výstupy nezávislé kontroly lze vytvářet jen v podsložce `pracovni/`.
+- Nezávislou kontrolu spouštěj až po vysvětlení spotřeby a souhlasu uživatele.
+- Kniha je experimentální: HTML sestavení ukázky je ověřené, PDF a reálná rodinná data zatím ne.
+
 # Co je nového
 
 Změny ve skillu rodokmen, nejnovější verze nahoře. Každá verze má na GitHubu i

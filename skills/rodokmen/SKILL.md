@@ -17,7 +17,8 @@ uživatel dodává znalost rodiny, rozhoduje sporná místa a schvaluje, co jde 
 Najdeš v ní `tools/` (nástroje), `template/` (šablona projektu a webu) a `reference/` (podrobné návody – čti je, až je potřebuješ):
 `instalace.md` (příprava počítače, Windows), `matriky.md` (čtení matrik, pasti), `portaly.md` (archivy), `metodika.md`
 (spojování záznamů, ztotožnění, mrtvé body, prameny mimo ČR), `scitani.md` (sčítání lidu 1857–1921), `data.md`
-(formát dat, import stromu), `pribehy.md`, `web.md`, `soukromi.md`.
+(formát dat, import stromu), `pribehy.md`, `web.md`, `soukromi.md`, `kontroly.md` (nezávislá kontrola čtení a vazeb),
+`kniha.md` (volitelná tištěná rodinná kniha).
 
 ## Jak mluvit s uživatelem
 - **Česky, stručně, lidsky.** Žádný žargon bez vysvětlení (Kekulé, N/O/Z, apu…). Místo „commitnu“ řekni „uložím“.
@@ -307,6 +308,10 @@ místo, jinak archiv zablokuje požadavky.
 | `mista.py` | místa pro mapu (OpenStreetMap) |
 | `brno_encyklopedie.py` | Encyklopedie dějin města Brna: adresy, povolání, hroby |
 | `napady.py` | náměty na zajímavosti z dat |
+| `precteno.py` | zjistí, co už je přečtené v konkrétním svazku nebo na snímku, včetně výřezů a deníku |
+| `naslepo.py` | připraví anonymní dávku pro nezávislé čtení; před spuštěním vysvětli spotřebu a vyžádej souhlas, postup je v `reference/kontroly.md` |
+| `kniha.py` | volitelně sestaví tištěnou rodinnou knihu HTML/PDF; použij jen na výslovné přání a podle `reference/kniha.md` |
+| `kniha_podklady.py` | na výslovné vyžádání stáhne volitelné historické mapy a mapové podklady pro knihu (síť, ImageMagick) |
 | `kontrola.py` | kontrola dat; hlásí i citlivé údaje na webu a kdy psát příběh |
 | `dnes_domy.py` | k domu v `data/domy.json` s výřezem skici a třemi rohy (`mapa.georef`) stáhne z ČÚZK dnešní letecký snímek ve stejném rámci (posuvník tehdy/dnes na stránce obce) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice výzkumu a díry (chybí jeden rodič) – podklad pro výběr další větve |

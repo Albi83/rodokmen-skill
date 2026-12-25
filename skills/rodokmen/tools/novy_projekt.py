@@ -429,6 +429,9 @@ def main():
     demo = "--ukazka" in sys.argv
     os.makedirs(dst, exist_ok=True)
     copy_tree(os.path.join(SKILL, "template", "ukazka" if demo else "data"), os.path.join(dst, "data"))
+    # Knižní výstup je volitelný; písma se z repozitáře automaticky nešíří.
+    if os.path.isdir(os.path.join(SKILL, "template", "kniha")):
+        copy_tree(os.path.join(SKILL, "template", "kniha"), os.path.join(dst, "kniha"))
     if demo:
         for sub in ("vyrezy", "zdroje"):
             src = os.path.join(SKILL, "template", "ukazka_" + sub)
