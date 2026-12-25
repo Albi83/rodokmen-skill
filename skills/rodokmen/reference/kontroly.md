@@ -24,8 +24,7 @@ V jiném projektu asi 70 zápisů a čtyři čtenáři opravili několik špatn�
 
 ## Postup hlavní konverzace
 1. Ulož projekt (git), ať kontrolor čte ustálená data. Během kontroly do `data/` nepiš.
-2. Připrav obrázky (tabulka). Zápisy z dřívějších kontrol audit sám vynechá (`data/zkontrolovano.json`, zapisuje
-   `naslepo.py` při přípravě; nedokončenou kontrolu z něj vyřaď a smaž i její složku, jinak se její zápisy dál počítají za zkontrolované).
+2. Připrav obrázky (tabulka). `naslepo.py` při přípravě zapisuje pouze `data/revize_fronta.json` (čekající dávky), **nikoli** `data/zkontrolovano.json` (dokončené revize). Audit vynechá jak dříve použité, tak již připravené zápisy; `--znovu` umožní opakování. Až po uložení vlastního `cteni.md` a následném porovnání označ dokončenou kontrolu v `zkontrolovano.json` a odeber položku z fronty. Pouhé vytvoření `klic.json` není důkaz dokončení.
 3. Spusť pomocníka (ne kopii vlastní konverzace – viděla by tvé závěry). Do zadání zkopíruj text níže a doplň
    `<PROJEKT>`, `<SLOŽKA>` a `<KDO>`. **Nepřidávej vlastní závěry ani podezření.**
 4. Nálezy ověř na snímku a teprve pak oprav data. Našel-li něco jen jeden ze dvou, není to slabší nález.
