@@ -220,3 +220,8 @@ tady v repozitáři.
 
 ## Licence
 Skill je pod licencí [MIT](LICENSE): smíte ho volně používat, upravovat a šířit dál, jen zachovejte uvedení autora (Jindřich Šaršon).
+
+
+## Volitelné rozšíření v tomto forku
+
+Souhrn převzatých funkcí a bezpečnostních omezení je v [INTEGRACE_MATRIKA.md](INTEGRACE_MATRIKA.md). Základní vzhled webu a vějíře zůstává zachován.
