@@ -1,6 +1,6 @@
 ---
 // Strom: dva pohledy na jednu vybranou osobu, mezi kterými se přepíná a „listuje“ kliknutím.
-//  • Vývod – vybraná osoba vlevo, doprava její předci (4 generace, na mobilu 3).
+//  • Vývod – vybraná osoba vlevo, doprava předci; počet sloupců se odvozuje od šířky plátna.
 //  • Rozrod – vybraná osoba nahoře, pod ní děti a vnoučata. Rodokmen sleduje přímou linii: plnou kartu má jen dítě,
 //    přes které vede cesta k výchozí osobě; ostatní děti (boční příbuzní z poznámek) jsou šedé kartičky bez prokliku.
 // Kliknutí na osobu z ní udělá vybranou (strom se přelistuje), druhé kliknutí na vybranou otevře její stránku.
@@ -59,6 +59,29 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let mode: 'vyvod' | 'rozrod' = 'vyvod', focus = root;
+  // Rozměry jsou z CSS proměnných stromu. Šířka monitoru ovlivňuje počet
+  // generací, nikdy ne šířku jednotlivých kartiček.
+  const stage = document.querySelector<HTMLElement>('.st-stage')!;
+  const px = (value: string) => {
+    const n = parseFloat(value);
+    return value.trim().endsWith('rem') ? n * parseFloat(getComputedStyle(document.documentElement).fontSize) : n;
+  };
+  function generationCount() {
+    const vars = getComputedStyle(stage);
+    const card = px(vars.getPropertyValue('--st-card-width'));
+    const kid = px(vars.getPropertyValue('--st-kid-width'));
+    const gap = px(vars.getPropertyValue('--st-col-gap'));
+    const pad = px(vars.paddingLeft) + px(vars.paddingRight);
+    const width = Math.max(0, stage.clientWidth - pad);
+    const mobile = matchMedia('(max-width: 760px)').matches;
+    const available = width - (mobile ? 0 : kid + gap);
+    // Jeden sloupec = kartička + mezera. Na úzkých monitorech plátno roluje.
+    const byWidth = Math.floor((available + gap) / (card + gap));
+    // Další generace zdvojnásobuje počet karet. Bezpečnostní strop 32
+    // koncových pozic brání vykreslení stovek kartiček najednou.
+    const byDensity = Math.floor(Math.log2(32)) + 1;
+    return Math.max(3, Math.min(byWidth, byDensity));
+  }
 
   /* ---------- karty ---------- */
   function card(slug: string | null, opts: { cls?: string; label?: string; unknown?: boolean } = {}) {
@@ -75,7 +98,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
 
   /* ---------- vývod ---------- */
   function vyvod() {
-    const G = innerWidth < 760 ? 3 : 4;                       // generací včetně vybrané osoby
+    const G = generationCount();                             // včetně vybrané osoby
     let col: (string | null)[] = [focus];
     const cols: (string | null)[][] = [col];
     for (let g = 1; g < G; g++) {
@@ -172,6 +195,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     box.style.height = Math.max(min, Math.floor(innerHeight - top - extra - 12)) + 'px';
   }
   function render() {
+    lastGenerations = generationCount();
     view.innerHTML = mode === 'vyvod' ? vyvod() : rozrod();
     view.dataset.mode = mode;
     chrome();
@@ -222,8 +246,19 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   // po načtení písem a obrázků se hlavička může posunout – výšku stromu spočítat znovu
   const refit = () => { if (mode === 'vyvod') { fitHeight(); vyLines(); } };
   document.fonts?.ready.then(refit); addEventListener('load', refit);
-  let w = innerWidth;
-  addEventListener('resize', () => { if ((innerWidth < 760) !== (w < 760)) render(); else if (mode === 'vyvod') { fitHeight(); vyLines(); } w = innerWidth; });
+  let lastGenerations = generationCount();
+  const onResize = () => {
+    const next = generationCount();
+    if (mode === 'vyvod' && next !== lastGenerations) {
+      lastGenerations = next;
+      render();
+    } else if (mode === 'vyvod') {
+      fitHeight();
+      requestAnimationFrame(vyLines);
+    }
+  };
+  addEventListener('resize', onResize);
+  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(stage);
   fromHash();
 </script>
 
@@ -243,7 +278,8 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   .st-info strong { font-family: var(--serif); font-size: 1.25rem; font-weight: 400; }
   .st-info a { margin-left: auto; }
   .st-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; }
-  .st-stage { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; overflow-x: auto; margin-bottom: .8rem; }
+  .st-stage { --st-card-width: 15rem; --st-kid-width: 11rem; --st-col-gap: 1.5rem;
+    background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; overflow-x: auto; margin-bottom: .8rem; }
 
   .st-card { position: relative; display: flex; flex-direction: column; gap: .1rem; width: 100%; min-width: 0; text-align: left; font: inherit; color: var(--ink);
     background: var(--paper); border: 1px solid var(--line); border-left: 5px solid var(--c, var(--line)); border-radius: 8px; padding: .4rem .6rem; cursor: pointer;
@@ -259,21 +295,22 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   .st-y { font-size: .8rem; color: var(--muted); line-height: 1.3; }
 
   /* vývod: sloupec dětí, pak generace; každá generace má 2^g stejně vysokých míst */
-  .vy { position: relative; display: grid; grid-template-columns: minmax(7rem, .7fr) repeat(var(--gens), minmax(9.5rem, 1fr)); column-gap: 2.2rem; min-width: 46rem; }
+  .vy { position: relative; display: grid;
+    grid-template-columns: var(--st-kid-width) repeat(var(--gens), var(--st-card-width));
+    column-gap: var(--st-col-gap); width: max-content; min-width: 0; }
   .vy-kids { display: flex; flex-direction: column; justify-content: center; gap: .5rem; z-index: 1; }
   .vy-col { display: flex; flex-direction: column; justify-content: space-around; min-height: 0; z-index: 1; }
   .vy-slot { flex: 1; display: flex; align-items: center; padding: .15rem 0; }
-  .vy-col[data-g="3"] .st-card { padding: .25rem .5rem; }
-  .vy-col[data-g="3"] .st-lab { display: none; }
   .vy-lines { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
   .vy-lines path { fill: none; stroke: #cdbfac; stroke-width: 1.5; }
   @media (max-width: 760px) {
-    .vy { grid-template-columns: repeat(var(--gens), minmax(0, 1fr)); column-gap: .7rem; min-width: 0; }
+    .st-stage { --st-card-width: 10.5rem; --st-col-gap: .7rem; }
+    .vy { grid-template-columns: repeat(var(--gens), var(--st-card-width)); min-width: 0; }
     .vy .st-card { padding: .3rem .4rem; border-left-width: 4px; font-size: .8rem; }
     .vy .st-y { font-size: .72rem; }
     .vy .st-lab { font-size: .6rem; }
     .vy-kids { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; margin-bottom: .6rem; }
-    .vy-kids .st-card { width: auto; }
+    .vy-kids .st-card { width: var(--st-card-width); }
     .st-stage { padding: .6rem; }
   }
 
