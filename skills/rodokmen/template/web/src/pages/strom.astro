@@ -69,13 +69,12 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   function generationCount() {
     const vars = getComputedStyle(stage);
     const card = px(vars.getPropertyValue('--st-card-width'));
-    const hasKids = P[focus]?.ch.length > 0;
-    const kid = hasKids ? card : 0; // prázdný sloupec dítěte nesmí posouvat vývod
+    const kid = card; // místo pro kartu dítěte se počítá vždy, aby měly všechny osoby stejný počet generací
     const gap = px(vars.getPropertyValue('--st-col-gap'));
     const pad = px(vars.paddingLeft) + px(vars.paddingRight);
     const width = Math.max(0, stage.clientWidth - pad);
     const mobile = matchMedia('(max-width: 760px)').matches;
-    const available = width - (mobile || !hasKids ? 0 : kid + gap);
+    const available = width - (mobile ? 0 : kid + gap);
     // Jeden sloupec = kartička + mezera. Na úzkých monitorech plátno roluje.
     const byWidth = Math.floor((available + gap) / (card + gap));
     // Další generace zdvojnásobuje počet karet. Bezpečnostní strop 32
@@ -108,13 +107,14 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
         // u známé osoby oba rodiče (nebo „?“), nad neznámou už jen prázdná místa
         return p ? [p.f ?? (p.fu ? 'U' : null), p.m ?? (p.mu ? 'U' : null)] : ['', ''];
       });
+      if (col.every((s) => s === '')) break;                 // dál už nikoho neznáme: prázdné sloupce by vývod posunuly ze středu
       cols.push(col);
     }
     const kids = P[focus].ch;
     const left = kids.length
       ? `<div class="vy-kids">${kids.map((k) => card(k, { cls: 'is-small', label: `← ${P[k].sx === 'F' ? 'dcera' : P[k].sx === 'M' ? 'syn' : 'dítě'}` })).join('')}</div>`
       : '';
-    return `<div class="vy${kids.length ? ' has-kids' : ''}" style="--gens:${G}">${left}${cols.map((c, g) =>
+    return `<div class="vy${kids.length ? ' has-kids' : ''}" data-gens="${cols.length}" style="--gens:${cols.length}">${left}${cols.map((c, g) =>
       `<div class="vy-col" data-g="${g}">${c.map((s, i) => {
         if (s === '') return `<div class="vy-slot is-empty"></div>`;
         const lab = g === 0 ? '' : i % 2 === 0 ? 'otec' : 'matka';
@@ -195,12 +195,20 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     const top = stage.getBoundingClientRect().top + scrollY;
     box.style.height = Math.max(min, Math.floor(innerHeight - top - extra - 12)) + 'px';
   }
+  // Široký strom: vývod začíná vlevo u vybrané osoby, rozrod se posune tak, aby byla vybraná osoba uprostřed plátna.
+  function showFocus() {
+    stage.scrollLeft = 0;
+    const f = mode === 'rozrod' ? view.querySelector<HTMLElement>('.rz .is-focus') : null; if (!f) return;
+    const s = stage.getBoundingClientRect(), r = f.getBoundingClientRect();
+    stage.scrollLeft = r.left + r.width / 2 - s.left - s.width / 2;
+  }
   function render() {
     lastGenerations = generationCount();
     view.innerHTML = mode === 'vyvod' ? vyvod() : rozrod();
     view.dataset.mode = mode;
     chrome();
     if (mode === 'vyvod') { fitHeight(); requestAnimationFrame(vyLines); }
+    showFocus();
   }
 
   /* ---------- přelistování ---------- */
@@ -316,6 +324,8 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   @media (max-width: 760px) {
     .st-stage { --st-card-width: 10.5rem; --st-col-gap: .7rem; }
     .vy, .vy.has-kids { grid-template-columns: repeat(var(--gens), var(--st-card-width)); min-width: 0; }
+    /* dva sloupce se na telefon vejdou jen s využitím okraje plátna: vystředit i tak, ale nepřilepit k hraně */
+    .vy[data-gens="2"] { margin-left: max(-.4rem, calc((100% - 2 * var(--st-card-width) - var(--st-col-gap)) / 2)); }
     .vy .st-card { padding: .3rem .4rem; border-left-width: 4px; font-size: .8rem; }
     .vy .st-y { font-size: .72rem; }
     .vy .st-lab { font-size: .6rem; }
@@ -325,6 +335,10 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   }
 
   /* rozrod: klasický strom shora dolů (vnořené seznamy, spojnice z ::before / ::after) */
+  /* Pohled je široký jako celý strom, nejméně jako plátno: vystředěný obsah tak nepřeteče doleva, kam se posouvat nedá. */
+  .st-view[data-mode="rozrod"] { width: max-content; min-width: 100%; }
+  .st-stage { container-type: inline-size; }   /* 100cqw = vnitřní šířka plátna; řádky rodičů a sourozenců ji nepřesáhnou a strom nerozšiřují */
+  .rz-up, .rz-sibs, .rz-none { max-width: 100cqw; margin-inline: auto; }
   .rz-up { display: flex; justify-content: center; gap: .6rem; margin-bottom: .2rem; }
   .rz-up .st-card { width: 12rem; }
   .rz ul { display: flex; justify-content: center; padding: 1.1rem 0 0; margin: 0; position: relative; list-style: none; }
@@ -347,7 +361,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   .rz-more { color: var(--muted); font-size: 1.1rem; line-height: 1; margin-top: .2rem; }
   .rz-sibs { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; margin-top: 1rem; }
   .rz-sibs .st-card { width: 11rem; }
-  .rz-none { text-align: center; margin: 1rem 0 0; }
+  .rz-none { text-align: center; margin: 1rem auto 0; }
   @media (max-width: 760px) {
     .rz .st-card, .rz .st-card.is-side { width: 8.5rem; }
     .rz-couple { flex-direction: column; }
