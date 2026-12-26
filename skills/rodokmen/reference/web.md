@@ -37,7 +37,7 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
   strom „přelistuje“, druhé kliknutí otevře její stránku, adresa `#vyvod/<slug>` / `#rozrod/<slug>`. Rozrod ukazuje plně jen dítě
   v linii; ostatní děti jsou šedé kartičky z bočních příbuzných rodiny (`families[ownFamily].side`), u výchozí osoby její sourozenci.
   Hlavička Stromu respektuje standardní šířku webu (1400 px), vlastní plátno má třídu `.bleed` a je širší.
-  Místo natahování sloupců `1fr` používá pevné šířky; po změně velikosti okna se přepočítá počet generací a spojnice.
+  Místo natahování sloupců `1fr` používá pevné šířky; karta dítěte (SYN) má stejnou šířku jako ostatní karty a celý vývod se v dostupném plátně vodorovně vystředí. Po změně velikosti okna se přepočítá počet generací a spojnice.
   Z důvodu rychlosti a výšky stránky se v jediném zobrazení nevykresluje více než 32 koncových pozic vývodu (až 6 generací); pro další předky klikněte na osobu a strom se přelistuje.
   Na menší šířce, kde se minimální počet generací nevejde, se vodorovně posouvá celé plátno, nekomprimují se karty.
 - **Žijící jen na webu u sebe:** `"zijici_lokalne": true` ve `web.json` ukáže žijící lidi ve všech přehledech (Jména, Kalendář,
