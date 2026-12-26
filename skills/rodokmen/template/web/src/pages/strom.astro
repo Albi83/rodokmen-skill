@@ -69,12 +69,13 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   function generationCount() {
     const vars = getComputedStyle(stage);
     const card = px(vars.getPropertyValue('--st-card-width'));
-    const kid = card; // SYN má stejnou šířku jako ostatní osoby
+    const hasKids = P[focus]?.ch.length > 0;
+    const kid = hasKids ? card : 0; // prázdný sloupec dítěte nesmí posouvat vývod
     const gap = px(vars.getPropertyValue('--st-col-gap'));
     const pad = px(vars.paddingLeft) + px(vars.paddingRight);
     const width = Math.max(0, stage.clientWidth - pad);
     const mobile = matchMedia('(max-width: 760px)').matches;
-    const available = width - (mobile ? 0 : kid + gap);
+    const available = width - (mobile || !hasKids ? 0 : kid + gap);
     // Jeden sloupec = kartička + mezera. Na úzkých monitorech plátno roluje.
     const byWidth = Math.floor((available + gap) / (card + gap));
     // Další generace zdvojnásobuje počet karet. Bezpečnostní strop 32
@@ -112,8 +113,8 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     const kids = P[focus].ch;
     const left = kids.length
       ? `<div class="vy-kids">${kids.map((k) => card(k, { cls: 'is-small', label: `← ${P[k].sx === 'F' ? 'dcera' : P[k].sx === 'M' ? 'syn' : 'dítě'}` })).join('')}</div>`
-      : `<div class="vy-kids"></div>`;
-    return `<div class="vy" style="--gens:${G}">${left}${cols.map((c, g) =>
+      : '';
+    return `<div class="vy${kids.length ? ' has-kids' : ''}" style="--gens:${G}">${left}${cols.map((c, g) =>
       `<div class="vy-col" data-g="${g}">${c.map((s, i) => {
         if (s === '') return `<div class="vy-slot is-empty"></div>`;
         const lab = g === 0 ? '' : i % 2 === 0 ? 'otec' : 'matka';
@@ -302,9 +303,11 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
 
   /* vývod: sloupec dětí, pak generace; každá generace má 2^g stejně vysokých míst */
   .vy { position: relative; display: grid;
-    grid-template-columns: var(--st-card-width) repeat(var(--gens), var(--st-card-width));
+    grid-template-columns: repeat(var(--gens), var(--st-card-width));
     column-gap: var(--st-col-gap); width: max-content; min-width: 0;
     margin-inline: auto; }
+  /* Sloupec SYN přidat jen pokud má vybraná osoba skutečně zobrazené děti. */
+  .vy.has-kids { grid-template-columns: var(--st-card-width) repeat(var(--gens), var(--st-card-width)); }
   .vy-kids { display: flex; flex-direction: column; justify-content: center; gap: .5rem; z-index: 1; }
   .vy-col { display: flex; flex-direction: column; justify-content: space-around; min-height: 0; z-index: 1; }
   .vy-slot { flex: 1; display: flex; align-items: center; padding: .15rem 0; }
@@ -312,7 +315,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   .vy-lines path { fill: none; stroke: #cdbfac; stroke-width: 1.5; }
   @media (max-width: 760px) {
     .st-stage { --st-card-width: 10.5rem; --st-col-gap: .7rem; }
-    .vy { grid-template-columns: repeat(var(--gens), var(--st-card-width)); min-width: 0; }
+    .vy, .vy.has-kids { grid-template-columns: repeat(var(--gens), var(--st-card-width)); min-width: 0; }
     .vy .st-card { padding: .3rem .4rem; border-left-width: 4px; font-size: .8rem; }
     .vy .st-y { font-size: .72rem; }
     .vy .st-lab { font-size: .6rem; }
