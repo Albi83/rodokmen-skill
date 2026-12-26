@@ -258,7 +258,13 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
     }
   };
   addEventListener('resize', onResize);
-  if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(stage);
+  let lastStageWidth = stage.clientWidth;
+  if ('ResizeObserver' in window) new ResizeObserver(() => {
+    if (stage.clientWidth !== lastStageWidth) {
+      lastStageWidth = stage.clientWidth;
+      onResize();
+    }
+  }).observe(stage);
   fromHash();
 </script>
 
@@ -278,7 +284,7 @@ const json = JSON.stringify({ P, root: root.slug }).replace(/</g, '\\u003c');
   .st-info strong { font-family: var(--serif); font-size: 1.25rem; font-weight: 400; }
   .st-info a { margin-left: auto; }
   .st-dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; }
-  .st-stage { --st-card-width: 15rem; --st-kid-width: 11rem; --st-col-gap: 1.5rem;
+  .st-stage { --st-card-width: 16.5rem; --st-kid-width: 11rem; --st-col-gap: 1.8rem;
     background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; overflow-x: auto; margin-bottom: .8rem; }
 
   .st-card { position: relative; display: flex; flex-direction: column; gap: .1rem; width: 100%; min-width: 0; text-align: left; font: inherit; color: var(--ink);
