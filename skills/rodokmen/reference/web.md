@@ -33,14 +33,16 @@ Náhled spouštěj na pozadí a uživateli pošli odkaz. Vzhled si ověř sám (
  "zajimavosti_na_uvodu": [{"nadpis": "Nejstarší předek", "text": "Kovář Jan, asi 1825."}]
 }
 ```
-- **Strom (`/strom/`):** Vývod (předci vybrané osoby, počet generací podle skutečné šířky plátna; karty mají jednotnou pevnou šířku, na mobilu minimálně 3 generace s vodorovným posunem) a Rozrod (děti a vnoučata); kliknutí na osobu
-  strom „přelistuje“, druhé kliknutí otevře její stránku, adresa `#vyvod/<slug>` / `#rozrod/<slug>`. Rozrod ukazuje plně jen dítě
-  v linii; ostatní děti jsou šedé kartičky z bočních příbuzných rodiny (`families[ownFamily].side`), u výchozí osoby její sourozenci.
+- **Strom (`/strom/`):** Vývod (předci vybrané osoby, počet generací podle skutečné šířky plátna; karty mají jednotnou pevnou šířku, na mobilu minimálně 3 generace s vodorovným posunem) a Rozrod (všichni známí potomci po mužské i ženské linii, 5 generací, s partnery); kliknutí na osobu
+  strom „přelistuje“, druhé kliknutí otevře její stránku, adresa `#vyvod/<slug>` / `#rozrod/<slug>`. Rozrod bere rodiny přímých
+  předků, jednoznačné sourozence ze `SIDE` a další osoby a svazky z `data/rodiny.json` (`data.md`); koho z textu bezpečně zařadit
+  nejde, vypíše pod stromem. Dítě visí na uzlu svazku, ne na osobě. Karty mají pevnou šířku i výšku, plátno se posouvá tažením
+  a přibližuje kolečkem, prsty nebo tlačítky. Kód: `lib/rozrod-graf.js` (data → osoby a svazky), `lib/rozrod.js` (generace, popisky),
+  `lib/rozrod-rozlozeni.js` (souřadnice), `scripts/rozrod-platno.ts` (vykreslení); testy `node --test tests/web/rozrod.test.mjs`.
   Hlavička Stromu respektuje standardní šířku webu (1400 px), vlastní plátno má třídu `.bleed` a je širší.
   Místo natahování sloupců `1fr` používá pevné šířky; karta dítěte (SYN) má stejnou šířku jako ostatní karty, prázdný sloupec dítěte ani generace, ve kterých už nikoho neznáme, se nevykreslují, takže vystředění počítá pouze skutečně viditelný vývod. Místo pro kartu dítěte se ale do výpočtu počtu generací započítá vždy, aby byl u všech osob stejný. Po změně velikosti okna se přepočítá počet generací a spojnice.
   Z důvodu rychlosti a výšky stránky se v jediném zobrazení nevykresluje více než 32 koncových pozic vývodu (až 6 generací); pro další předky klikněte na osobu a strom se přelistuje.
   Na menší šířce, kde se minimální počet generací nevejde, se vodorovně posouvá celé plátno, nekomprimují se karty.
-  Rozrod širší než plátno se posouvá na obě strany až ke krajním kartám; po otevření je vybraná osoba uprostřed.
 - **Žijící jen na webu u sebe:** `"zijici_lokalne": true` ve `web.json` ukáže žijící lidi ve všech přehledech (Jména, Kalendář,
   Časová osa, Statistiky, Doby, Místa, Osm rodů) a nahoře žlutý pruh „Místní náhled“. Platí jen pro `npm run data` u uživatele:
   nasazení (`nasadit`, `nasadit-cloudflare`, `pripravit-apache`, `deploy-caprover` volají `data -- --nasazeni`) žijící vždy
