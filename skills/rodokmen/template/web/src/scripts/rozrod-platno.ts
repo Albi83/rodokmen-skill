@@ -34,6 +34,7 @@ export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLE
   /* ---------- pohled ---------- */
   function pouzij() {
     platno.style.transform = `translate(${t.x}px,${t.y}px) scale(${t.k})`;
+    osa.classList.toggle('je-tesna', R.rozmery.h * t.k < 80);
     osa.querySelectorAll<HTMLElement>('span').forEach((s, i) => {
       s.style.top = `${t.y + R.generace[i].y * t.k}px`; s.style.height = `${R.generace[i].h * t.k}px`;
     });
@@ -134,7 +135,7 @@ export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLE
           ${R.karty.map(kartaNa).join('')}
           ${R.popisky.map((p: any) => popisek('rr-sv', p.x, p.y, esc(popisSvazku(p.svazek.svazek) + (p.svazek.odkaz ? ' · zakresleno i u druhého z partnerů' : '')))).join('')}
         </div>
-        <div class="rr-osa">${R.generace.map((g: any) => `<span><b>${g.gen}.</b> ${nazevGenerace(g.gen)}</span>`).join('')}</div>
+        <div class="rr-osa">${R.generace.map((g: any) => `<span><b>${g.gen}.</b> <em>${nazevGenerace(g.gen)}</em></span>`).join('')}</div>
         <div class="rr-ovl"><button type="button" data-co="plus" aria-label="Přiblížit">+</button><button type="button" data-co="minus" aria-label="Oddálit">−</button>
           <button type="button" data-co="stred">Vystředit</button><button type="button" data-co="cely">Celý strom</button></div>
       </div>

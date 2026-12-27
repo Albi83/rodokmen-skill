@@ -25,6 +25,7 @@
 
 .rr-osa { position: absolute; left: 0; top: 0; bottom: 0; width: 8.4rem; overflow: hidden; background: var(--paper); border-right: 1px solid var(--line); pointer-events: none; }
 .rr-osa span { position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: .3rem; padding: 0 .6rem; font-size: .8rem; line-height: 1.2; color: var(--muted); }
+.rr-osa em { font-style: normal; }
 .rr-osa b { color: var(--ink); font-weight: 600; }
 
 .rr-ovl { position: absolute; right: .7rem; top: .7rem; display: flex; gap: .3rem; cursor: default; }
@@ -48,6 +49,7 @@
   .rr-pop { font-size: .65rem; }
   .rr-osa { width: 1.5rem; }
   .rr-osa span { padding: 0; justify-content: center; gap: .15rem; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .66rem; white-space: nowrap; }
+  .rr-osa.je-tesna em { display: none; }   /* svislý název by přetekl do vedlejší generace */
   .rr-ovl { top: auto; bottom: .6rem; right: .6rem; }
   .rr-ovl button { min-height: 2.4rem; min-width: 2.4rem; }
 }
