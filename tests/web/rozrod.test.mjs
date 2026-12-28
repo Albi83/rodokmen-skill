@@ -23,27 +23,27 @@ const ZAKLAD = { 1: { n: 'Petr Test', y: '* 1980' }, 2: { n: 'Josef Test', y: '*
   4: { n: 'Karel Test', y: '1920 – 1990' }, 5: { n: 'Marie Vzorová', y: '1925 – 2000' } };
 const os = (n, y, sex, dalsi = {}) => ({ n, y, sex, st: 'fam', ...dalsi });
 const BRATR = {
-  osoby: { bratr: os('Bratr Test', '* 1976', 'M'), prvni: os('První Partnerka', '', 'F'), druha: os('Druhá Partnerka', '', 'F'), treti: os('Třetí Partnerka', '', 'F'), mira: os('Míra Test', '* 2001', 'M') },
+  osoby: { bratr: os('Bratr Test', '* 1976', 'M'), prvni: os('První Partnerka', '', 'F'), druha: os('Druhá Partnerka', '', 'F'), treti: os('Třetí Partnerka', '', 'F'), vitek: os('Vítek Test', '* 2001', 'M') },
   svazky: [{ partneri: [2, 3], deti: ['bratr'] },
     { partneri: ['bratr', 'prvni'], typ: 'manzelstvi', stav: 'rozvod', bezdetny: true },
-    { partneri: ['bratr', 'druha'], typ: 'partnerstvi', stav: 'ukonceny', deti: ['mira'] },
+    { partneri: ['bratr', 'druha'], typ: 'partnerstvi', stav: 'ukonceny', deti: ['vitek'] },
     { partneri: ['bratr', 'treti'], typ: 'partnerstvi', stav: 'soucasny', bezdetny: true }],
 };
 const uzel = (koren, id) => { let u; projdi(koren, (x) => { if (x.id === id) u ??= x; }); return u; };
 const cisla = (g) => (n) => g.osoby[n.id].n;
 
-test('povinný test: tři vztahy bratra, Míra jen u druhého', () => {
+test('povinný test: tři vztahy bratra, Vítek jen u druhého', () => {
   const g = sestavGraf(web(ZAKLAD, { rodiny: BRATR }));
   assert.deepEqual(g.problemy, []);
   const b = uzel(sestavRozrod(g, 'p2'), 'r-bratr');
   assert.deepEqual(b.svazky.map((s) => g.osoby[s.partner].n), ['První Partnerka', 'Druhá Partnerka', 'Třetí Partnerka']);
   assert.deepEqual(b.svazky.map((s) => popisSvazku(s.svazek)),
     ['manželství · rozvedené · bezdětné', 'partnerství bez sňatku · ukončené', 'partnerství bez sňatku · současné · bezdětné']);
-  assert.deepEqual(b.svazky.map((s) => s.deti.map(cisla(g))), [[], ['Míra Test'], []]);
+  assert.deepEqual(b.svazky.map((s) => s.deti.map(cisla(g))), [[], ['Vítek Test'], []]);
   assert.deepEqual(b.svazky.map((s) => s.vztah), ['bývalá manželka syna', 'bývalá partnerka syna', 'partnerka syna']);
-  // spojnice k Mírovi vychází z uzlu druhého svazku
+  // spojnice k Vítkovi vychází z uzlu druhého svazku
   const r = rozloz(sestavRozrod(g, 'p2'));
-  const cara = r.spojnice.filter((s) => s.dite === 'r-mira');
+  const cara = r.spojnice.filter((s) => s.dite === 'r-vitek');
   assert.equal(cara.length, 1);
   assert.equal(cara[0].svazek, 'z-3');
   assert.equal(cara[0].body[0][0], r.uzly.find((u) => u.svazek === 'z-3').x);
@@ -52,9 +52,9 @@ test('povinný test: tři vztahy bratra, Míra jen u druhého', () => {
 test('víc partnerů i u potomka v nižší generaci', () => {
   const rodiny = structuredClone(BRATR);
   Object.assign(rodiny.osoby, { x: os('X', '', 'F'), y: os('Y', '', 'F'), d1: os('D1', '* 2024', 'F'), d2: os('D2', '* 2021', 'M'), d3: os('D3', '* 2022', 'M') });
-  rodiny.svazky.push({ partneri: ['mira', 'y'], typ: 'manzelstvi', od: '2023', deti: ['d1'] }, { partneri: ['mira', 'x'], typ: 'partnerstvi', od: '2020', deti: ['d3', 'd2'] });
+  rodiny.svazky.push({ partneri: ['vitek', 'y'], typ: 'manzelstvi', od: '2023', deti: ['d1'] }, { partneri: ['vitek', 'x'], typ: 'partnerstvi', od: '2020', deti: ['d3', 'd2'] });
   const g = sestavGraf(web(ZAKLAD, { rodiny }));
-  const m = uzel(sestavRozrod(g, 'p4'), 'r-mira');
+  const m = uzel(sestavRozrod(g, 'p4'), 'r-vitek');
   assert.equal(m.gen, 4);
   assert.deepEqual(m.svazky.map((s) => [g.osoby[s.partner].n, s.deti.map(cisla(g))]), [['X', ['D2', 'D3']], ['Y', ['D1']]]);
   assert.equal(m.svazky[0].deti[0].gen, 5);
@@ -173,13 +173,13 @@ test('sňatek příbuzných: potomci se nakreslí jen jednou', () => {
 test('žijící osoby z rodiny.json se mimo místní náhled neukážou', () => {
   const g = sestavGraf(web(ZAKLAD, { rodiny: BRATR, zijici: false }));
   const vse = JSON.stringify(g);
-  for (const t of ['Míra', 'Partnerka', 'rozvod', 'partnerstvi', 'Bratr Test']) assert.ok(!vse.includes(t), t);
+  for (const t of ['Vítek', 'Partnerka', 'rozvod', 'partnerstvi', 'Bratr Test']) assert.ok(!vse.includes(t), t);
   assert.equal(g.svazky['z-3'].deti.length, 1);
 });
 
 test('kotva: osoba bez stránky vede k nejbližšímu přímému předkovi', () => {
   const g = sestavGraf(web(ZAKLAD, { rodiny: BRATR }));
-  assert.equal(kotva(g, 'r-mira'), 'p2');
+  assert.equal(kotva(g, 'r-vitek'), 'p2');
   assert.equal(kotva(g, 'r-treti'), 'p2');
 });
 

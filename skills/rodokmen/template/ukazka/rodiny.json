@@ -4,7 +4,7 @@
   "alena": {"n": "Alena Vymyšlená", "y": "* 1977", "sex": "F", "st": "fam", "t": ""},
   "barbora": {"n": "Barbora Smyšlená", "y": "* 1979", "sex": "F", "st": "fam", "t": ""},
   "cecilie": {"n": "Cecilie Ukázková", "y": "* 1981", "sex": "F", "st": "fam", "t": ""},
-  "mira": {"n": "Míra Novák", "y": "* 2001", "sex": "M", "st": "fam", "t": ""},
+  "vitek": {"n": "Vítek Novák", "y": "* 2001", "sex": "M", "st": "fam", "t": ""},
   "dana": {"n": "Dana Zkušební", "y": "* 2002", "sex": "F", "st": "fam", "t": ""},
   "ema": {"n": "Ema Příkladná", "y": "* 2003", "sex": "F", "st": "fam", "t": ""},
   "filip": {"n": "Filip Novák", "y": "* 2022", "sex": "M", "st": "fam", "t": ""},
@@ -21,10 +21,10 @@
   {"partneri": [4, 5], "typ": "manzelstvi", "od": "1948", "stav": "ovdoveni", "deti": ["hana", "vilem"]},
   {"partneri": [2, 3], "typ": "manzelstvi", "deti": ["tomas"]},
   {"partneri": ["tomas", "alena"], "typ": "manzelstvi", "stav": "rozvod", "od": "1997", "do": "1999", "bezdetny": true},
-  {"partneri": ["tomas", "barbora"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2000", "do": "2006", "deti": ["mira"]},
+  {"partneri": ["tomas", "barbora"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2000", "do": "2006", "deti": ["vitek"]},
   {"partneri": ["tomas", "cecilie"], "typ": "partnerstvi", "stav": "soucasny", "od": "2010", "bezdetny": true},
-  {"partneri": ["mira", "dana"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2021", "deti": ["filip"]},
-  {"partneri": ["mira", "ema"], "typ": "manzelstvi", "stav": "soucasny", "od": "2024", "deti": ["gita"]},
+  {"partneri": ["vitek", "dana"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2021", "deti": ["filip"]},
+  {"partneri": ["vitek", "ema"], "typ": "manzelstvi", "stav": "soucasny", "od": "2024", "deti": ["gita"]},
   {"partneri": ["hana", "ivan"], "typ": "manzelstvi", "stav": "soucasny", "od": "1969", "deti": ["jitka", "karel"]},
   {"partneri": ["karel", "lenka"], "nejiste": true, "deti": [{"o": "marek", "nejiste": true}]}
  ]
