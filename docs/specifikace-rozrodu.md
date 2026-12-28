@@ -51,13 +51,13 @@ Stav současný/ukončený/rozvedený zobrazit samostatným popiskem. Ukončení
 
 Bratr má tři vztahy v tomto pořadí:
 1. První manželství: rozvedeni, bezdětné.
-2. Druhé partnerství bez sňatku: ukončené; mají spolu syna Míru.
+2. Druhé partnerství bez sňatku: ukončené; mají spolu syna Vítka.
 3. Třetí partnerství bez sňatku: současné; bez společných dětí.
 
 Očekávané zobrazení:
 - všechny tři partnerky/manželky ve správném pořadí;
 - první vztah jako rozvedené bezdětné manželství;
-- Míra připojen výhradně ke druhému svazku;
+- Vítek připojen výhradně ke druhému svazku;
 - třetí vztah jako současné bezdětné partnerství.
 
 Jména a data, která nejsou v genealogických datech doložena, nevymýšlet.
@@ -115,7 +115,7 @@ U potomků zobrazovat vztah vůči aktuální výchozí osobě (syn/dcera, vnuk/
 - [ ] Více historických i současných vztahů jedné osoby.
 - [ ] Typ vztahu a stav vztahu rozlišeny nezávisle.
 - [ ] Bezdětné svazky zůstávají zobrazené.
-- [ ] Míra připojen výhradně ke druhému partnerskému svazku v povinném testu.
+- [ ] Vítek připojen výhradně ke druhému partnerskému svazku v povinném testu.
 - [ ] Neúplné údaje a nejisté vazby graficky rozlišeny.
 - [ ] Všechny karty mají stejnou pevnou šířku a výšku.
 - [ ] Generace a příbuzenské vztahy správně vztaženy k výchozí osobě.
