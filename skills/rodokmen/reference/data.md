@@ -70,6 +70,8 @@ Kekulé číslo umí jen jeden pár rodičů. Další manželství, partnerství
   Neznámý druhý rodič: jen jeden partner. Nejistá vazba: `"nejiste": true` u svazku, u dítěte `{"o": "klíč", "nejiste": true}`.
 - Pořadí svazků: `poradi` (u všech svazků osoby), jinak `od`, jinak narození prvního dítěte, jinak pořadí v souboru.
   Druhý svazek téže dvojice: `"novy": true`.
+- Sourozence ze `SIDE` web zařadí sám, je-li zapsaný u sourozence v linii („sestra Jana“), nebo u společného rodiče (`k` rodiče, text
+  „Dcera Karla, sestra Josefa“, známý rok narození). Jejich partnery a děti piš sem; `bok` pak zápis ze `SIDE` nahradí.
 - Kdo žije nebo by mohl žít, je při nasazení jen „Žijící osoba“ bez údajů o vztazích. Chyby v souboru vypíše `npm run build` („POZOR: data/rodiny.json“).
 
 ## `zaznamy.json` – zápisy

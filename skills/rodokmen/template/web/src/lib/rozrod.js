@@ -73,6 +73,17 @@ export function sestavRozrod(graf, vychozi, generaci = GENERACI) {
   return koren;
 }
 
+/** Známí rodiče osoby pro navigaci mimo strom: [{ id, vztah, nejiste }], otec první. Do rozrodu samotného nepatří. */
+export function rodiceOsoby({ osoby, svazky, puvod }, id) {
+  const s = svazky[puvod[id]];
+  if (!s) return [];
+  const nejiste = !!s.deti.find((d) => d.id === id)?.nejiste;
+  const poradi = { M: 0, '': 1, F: 2 };
+  return [s.a, s.b].filter((x) => x && osoby[x])
+    .map((x) => ({ id: x, vztah: { M: 'otec', F: 'matka' }[osoby[x].sx] ?? 'rodič', nejiste: nejiste || osoby[x].nejista }))
+    .sort((a, b) => poradi[osoby[a.id].sx ?? ''] - poradi[osoby[b.id].sx ?? '']);
+}
+
 /** Projde všechny uzly potomků. */
 export function projdi(uzel, fn) {
   fn(uzel);

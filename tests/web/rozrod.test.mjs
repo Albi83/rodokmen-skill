@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const lib = new URL('../../skills/rodokmen/template/web/src/lib/', import.meta.url);
 const { sestavGraf, zaradBocniho, narozeni, datum, seradZname } = await import(new URL('rozrod-graf.js', lib));
-const { sestavRozrod, projdi, vztahPotomka, nazevGenerace, popisSvazku, kotva } = await import(new URL('rozrod.js', lib));
+const { sestavRozrod, projdi, vztahPotomka, nazevGenerace, popisSvazku, kotva, rodiceOsoby } = await import(new URL('rozrod.js', lib));
 const { rozloz, urovneSkupin } = await import(new URL('rozrod-rozlozeni.js', lib));
 
 // ---------- pomůcky: malý web z Kekulého čísel, stejný tvar jako export_web.py ----------
@@ -151,6 +151,42 @@ test('nezařazení příbuzní se neztratí, zdvojené zápisy se sloučí', () 
   // osoba vedená v rodiny.json nahradí svůj textový zápis
   const g2 = sestavGraf(web(ZAKLAD, { side, rodiny: { osoby: { hana: os('Hana Testová', '* 1948', 'F', { bok: { k: 2, n: side[2][0].name } }) }, svazky: [{ partneri: [4, 5], deti: ['hana'] }] } }));
   assert.deepEqual(g2.svazky.f2.deti.map((d) => d.id), ['r-hana', 'p2']);
+});
+
+test('sourozenec zapsaný u rodiče: zařadí se jen při shodě jmen a věku', () => {
+  const side = { 4: [   // Karel (* 1920), v linii jeho syn Josef (* 1950)
+    { name: 'Hana Testová (* 1948)', text: 'Dcera Karla, sestra Josefa. Provdaná.' },
+    { name: 'Jiří Test (* 1945)', text: 'Starší bratr děda Josefa, * 3. 2. 1945 Ves.' },
+    { name: 'Ota Test (* 1946)', text: 'Syn Františka (* 1890), synovec Karla.' },
+    { name: 'Ivo Test (* 1947)', text: 'Bratr Tomáše.' },
+    { name: 'Vít Test (* 1905)', text: 'Bratr Josefa.' }] };
+  const g = sestavGraf(web({ ...ZAKLAD, 8: { n: 'Jan Test', y: '1890 – 1950' } }, { side }));
+  assert.deepEqual(g.svazky.f2.deti.map((d) => g.osoby[d.id].n), ['Jiří Test', 'Hana Testová', 'Josef Test']);
+  assert.equal(g.osoby['b-hana-testova-1948'].sx, 'F');
+  assert.deepEqual(g.svazky.f4.deti.map((d) => d.id), ['p4']);              // mezi sourozence rodiče se nedostanou
+  assert.deepEqual(g.nezarazeni.map((n) => n.n), ['Ota Test (* 1946)', 'Ivo Test (* 1947)', 'Vít Test (* 1905)']);
+  // slovo za „sestra“ psané malým písmenem není jméno jiné osoby
+  assert.equal(zaradBocniho({ name: 'Marie (* 1892)', text: 'Sestra provdaná do Vsi.' }, 'Jan Test').osoba.sx, 'F');
+});
+
+test('navigace k rodičům: otec a matka mimo rozrod, neznámý se nenabízí', () => {
+  const g = sestavGraf(web(ZAKLAD, { rodiny: BRATR }));
+  assert.deepEqual(rodiceOsoby(g, 'r-bratr').map((r) => [r.id, r.vztah]), [['p2', 'otec'], ['p3', 'matka']]);
+  assert.deepEqual(rodiceOsoby(g, 'p4'), []);
+  const osoby = { m: os('Matka', '', 'F'), d: os('Dítě', '', 'M'), x: os('X', '', 'F'), y: os('Y', '', 'M'), z: os('Z', '', 'M') };
+  const g2 = sestavGraf(web(ZAKLAD, { rodiny: { osoby, svazky: [{ partneri: ['m'], deti: [{ o: 'd', nejiste: true }] }, { partneri: ['x', 'y'], deti: ['z'] }] } }));
+  assert.deepEqual(rodiceOsoby(g2, 'r-d'), [{ id: 'r-m', vztah: 'matka', nejiste: true }]);
+  assert.deepEqual(rodiceOsoby(g2, 'r-z').map((r) => r.id), ['r-y', 'r-x']);   // otec první bez ohledu na pořadí v datech
+  const ids = []; projdi(sestavRozrod(g, 'r-vitek'), (u) => ids.push(u.id));
+  assert.deepEqual(ids, ['r-vitek']);                                        // rodiče ani sourozenci v rozrodu nejsou
+});
+
+test('víc svazků se čísluje, jediný ne', () => {
+  const g = sestavGraf(web(ZAKLAD, { rodiny: BRATR }));
+  const r = rozloz(sestavRozrod(g, 'r-bratr'));
+  assert.deepEqual(r.uzly.map((u) => u.poradi), [1, 2, 3]);
+  assert.deepEqual(r.popisky.map((p) => p.poradi), [1, 2, 3]);
+  assert.deepEqual(rozloz(sestavRozrod(g, 'p2')).uzly.filter((u) => u.svazek === 'f1').map((u) => u.poradi), [0]);
 });
 
 test('dítě má jediné rodiče, chybné odkazy se ohlásí', () => {

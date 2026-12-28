@@ -47,23 +47,39 @@ export const seradDeti = (deti, klic) => deti.map((d, i) => [d, i])
 
 const VICE = /^(další|děti|dvě|dva|tři|čtyři|sourozenci|bratři|sestry|dvojčata)(?=\s)|\ba jeho rodina|\bsourozenci\b/i;
 const NEVLASTNI = /nevlastní|polorod/i;
-const POKREVNI = /(?:^|[\s,–-])(bratr|sestra|sourozenec|dvojče)(?=$|[\s,.;(])(?:\s+(\p{Lu}\p{L}+))?/iu;
+// jméno smí předcházet příbuzenské slovo („bratr děda Františka“); velké písmeno odliší jméno od dalšího textu („sestra provdaná“)
+const KOHO = '(?:\\s+(?:(?:pra)*d[ěe]d\\p{L}*|(?:pra)*bab\\p{L}*|otce|matky|táty|mámy)?\\s*(\\p{Lu}\\p{L}+))?';
+const SOUROZENEC = '([Bb]ratr|[Ss]estra|[Ss]ourozenec|[Dd]vojče)';
+const POKREVNI = new RegExp(`(?:^|[\\s,–-])${SOUROZENEC}(?=$|[\\s,.;(])${KOHO}`, 'u');
+const POKREVNI_T = new RegExp(`^\\s*(?:(?:[Nn]ej)?(?:[Ss]tarší|[Mm]ladší)\\s+|[Pp]ravděpodobně\\s+|[Nn]ejspíš\\s+|[Ss]nad\\s+)*${SOUROZENEC}(?=$|[\\s,])${KOHO}`, 'u');
+const DITE = /^\s*(?:(?:nej)?(?:starší|mladší)\s+)?(syn|dcera)\s+(\p{L}+)/iu;
+// jméno ve 2. pádě proti 1. pádu: stačí začátek („Karla“ × „Karel“, „Marie“ × „Marie“)
+const totez = (vPadu, jmeno) => { const a = bezDiakritiky(vPadu), b = bezDiakritiky(jmeno); return a.slice(0, 3) === b.slice(0, 3); };
 // nejistota se musí týkat příbuzenství („nejspíš bratr“, „bratr (?)“), ne třeba data křtu („nejspíš 11. 5.“)
 const NEJISTE = /(?:pravděpodobn\p{L}*|nejspíš|snad|možná|zřejmě|asi)\s+(?:\p{L}+\s+){0,2}(?:bratr|sestra|sourozenec|dvojče)(?!\p{L})|(?:bratr|sestra|sourozenec) \(\?\)/iu;
 const PODMINKA = /(?:sourozenectví|příbuznost|vazba)[^.;]*(?:platí|nedolož|neprok|nejist)/i;
 
-/** Boční příbuzný z volného textu: { osoba, nejiste } u jednoznačného sourozence, jinak { duvod }. `dite` = jméno dítěte v linii. */
-export function zaradBocniho({ name = '', text = '' }, dite = '') {
+/**
+ * Boční příbuzný z volného textu: { osoba, nejiste, kde } u jednoznačného sourozence, jinak { duvod }.
+ * `dite` = jméno předka, u kterého je zápis vedený; `potomek` = jméno jeho dítěte v linii. Zápis může být vedený u sourozence
+ * (kde = 'sourozenec'), nebo u rodiče („Dcera Karla, sestra Josefa“ u Karla; kde = 'dite').
+ */
+export function zaradBocniho({ name = '', text = '' }, dite = '', potomek = '') {
   const zacatek = text.split(/[.;]/)[0];
   if (VICE.test(name)) return { duvod: 'zápis popisuje víc osob' };
   if (NEVLASTNI.test(name) || NEVLASTNI.test(zacatek)) return { duvod: 'nevlastní sourozenec – z textu nelze určit svazek' };
   const vJmenu = name.match(POKREVNI);
-  const vTextu = zacatek.match(/^\s*(?:(?:nej)?(?:starší|mladší)\s+|pravděpodobně\s+|nejspíš\s+|snad\s+)*(bratr|sestra|sourozenec|dvojče)(?=$|[\s,])(?:\s+(\p{Lu}\p{L}+))?/iu);
-  const m = vJmenu ?? vTextu;
+  const vTextu = zacatek.match(POKREVNI_T);
+  // „Syn Karla, bratr Josefa“ u Karla: obě jména musí sedět, jinak se nic netvrdí
+  const jakoDite = zacatek.match(DITE);
+  const deti = jakoDite && dite && totez(jakoDite[2], dite) ? zacatek.match(POKREVNI) : null;
+  const m = vJmenu ?? vTextu ?? (deti?.[2] ? deti : null);
   if (!m) return { duvod: 'z textu není jisté, že jde o sourozence' };
   // „bratr Jana“ u Josefa není Josefův sourozenec: jméno v 2. pádě musí sedět na dítě v linii
-  const cizi = m[2] && dite && bezDiakritiky(m[2]).slice(0, 3) !== bezDiakritiky(dite).slice(0, 3);
-  if (cizi) return { duvod: `text mluví o sourozenci jiné osoby (${m[2]})` };
+  // – ledaže je to dítě v linii toho, u koho je zápis vedený: pak jde o další dítě téhož předka
+  const cizi = m[2] && dite && !totez(m[2], dite);
+  const uRodice = !!(m[2] && potomek && totez(m[2], potomek) && (cizi || m === deti));
+  if (cizi && !uRodice) return { duvod: `text mluví o sourozenci jiné osoby (${m[2]})` };
   const jmeno = name.split(/\s*[,×]|\s+–\s+|\s*\((?=[^)]*(?:\d{4}|[*†]))/)[0].replace(/\s+z\s+čp\..*$/, '').trim();
   const zavorka = (name.match(/\(((?:[^()]|\([^()]*\))*\d{4}(?:[^()]|\([^()]*\))*)\)/) ?? [])[1]?.trim() ?? '';
   const y = /^\d{4}$/.test(zavorka) ? `* ${zavorka}` : zavorka;
@@ -75,6 +91,7 @@ export function zaradBocniho({ name = '', text = '' }, dite = '') {
   return {
     osoba: { n: jmeno, y, t: text, sx: slovo === 'bratr' ? 'M' : slovo === 'sestra' ? 'F' : '',
       nar: presne && rok && Math.floor(presne / 10000) === Math.floor(rok / 10000) ? presne : rok },
+    kde: uRodice ? 'dite' : 'sourozenec',
     nejiste: NEJISTE.test(name) || NEJISTE.test(zacatek) || PODMINKA.test(text),
   };
 }
@@ -171,10 +188,18 @@ export function sestavGraf(site, { misto = () => '', barva = () => '', rod = () 
   // ---------- boční příbuzní z volného textu ----------
   const pouzite = new Set(Object.keys(osoby));
   for (const p of Object.values(P)) {
-    const sid = p.family, s = sid && svazky[sid];
+    const vLinii = Object.values(site.families ?? {}).filter((f) => f.father === p.slug || f.mother === p.slug);
+    const rodina = vLinii.length === 1 ? vLinii[0] : null;   // svazek, ze kterého pokračuje linie
     for (const b of p.side ?? []) {
       if (nahrazeni.has(`${p.k}|${b.name}`)) continue;
-      const z = s ? zaradBocniho(b, p.name) : { duvod: 'rodiče neznáme' };
+      let z = zaradBocniho(b, p.name, P[rodina?.children?.[0]]?.name);
+      const sid = z.kde === 'dite' ? rodina.id : p.family, s = sid && svazky[sid];
+      if (!z.duvod && !s) z = { duvod: 'rodiče neznáme' };
+      // u rodiče musí sedět i věk: rok narození je známý a rodiči bylo 14–60 let
+      if (z.kde === 'dite') {
+        const vek = z.osoba.nar && osoby[p.slug].nar ? Math.floor(z.osoba.nar / 10000) - Math.floor(osoby[p.slug].nar / 10000) : null;
+        if (vek == null || vek < 14 || vek > 60) z = { duvod: 'zápis je vedený u rodiče a věk vazbu nepotvrzuje' };
+      }
       if (z.duvod) { nezarazeni.push({ svazek: sid ?? null, u: p.slug, n: b.name, t: b.text, duvod: z.duvod }); continue; }
       const rok = z.osoba.nar && Math.floor(z.osoba.nar / 10000);
       const tyz = s.deti.some(({ id }) => { const o = osoby[id]; return slug(o.n) === slug(z.osoba.n) && !!rok && !!o.nar && Math.floor(o.nar / 10000) === rok; });
@@ -184,7 +209,8 @@ export function sestavGraf(site, { misto = () => '', barva = () => '', rod = () 
       for (let i = 2; pouzite.has(id); i++) id = `${zaklad}-${i}`;
       pouzite.add(id);
       // barvu rodu dědí sourozenec v linii od téhož otce, proto ji má mít i tady
-      osoby[id] = { id, pl: '', c: osoby[p.slug].c, ln: osoby[p.slug].ln, nejista: false, stranka: false, ...z.osoba };
+      const v = z.kde === 'dite' ? rodina.children[0] : p.slug;
+      osoby[id] = { id, pl: '', c: osoby[v].c, ln: osoby[v].ln, nejista: false, stranka: false, ...z.osoba };
       s.deti.push({ id, nejiste: z.nejiste || [s.a, s.b].some((x) => x && osoby[x]?.nejista) });
     }
   }

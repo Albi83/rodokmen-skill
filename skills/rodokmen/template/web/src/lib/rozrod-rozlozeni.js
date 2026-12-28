@@ -4,7 +4,7 @@
 // vedou děti. K druhému a dalšímu partnerovi vede od osoby spojnice nad kartami, děti sestupují pod nimi, takže se
 // čáry různých svazků nekříží. Karty mají vždy stejnou velikost.
 
-const VYCHOZI = { w: 264, h: 92, mezera: 24, svazek: 34, popisek: 24, krok: 12 };
+const VYCHOZI = { w: 264, h: 92, mezera: 24, svazek: 40, popisek: 24, krok: 12 };
 
 /** Úroveň vodorovné části pro každou skupinu dětí (0 = nejvýš), aby svislice jednoho svazku neprotínala vodorovnou část jiného. */
 export function urovneSkupin(skupiny) {
@@ -79,7 +79,8 @@ export function rozloz(koren, rozmery = {}) {
     karty.push({ id: u.id, role: 'potomek', x, y: r.y, gen: u.gen, uzel: u });
     u.svazky.forEach((z, i) => {
       const ux = x + m.uzly[i], px = ux + M.svazek / 2;
-      uzly.push({ svazek: z.id, x: ux, y: pul, typ: z.svazek.typ, nejiste: z.svazek.nejiste });
+      const poradi = u.svazky.length > 1 ? i + 1 : 0;   // víc svazků jedné osoby se čísluje, ať popisek patří ke správné spojnici
+      uzly.push({ svazek: z.id, poradi, x: ux, y: pul, typ: z.svazek.typ, nejiste: z.svazek.nejiste });
       if (z.partner || z.deti.length) {
         const start = i === 0 ? body([x + M.w, pul], [ux, pul]) : (() => {
           const ry = r.y - M.krok * i, rx = x + M.w - Math.min(14, M.w / 2 / u.svazky.length) * i;   // vzdálenější partner blíž středu karty, ať se oblouky nekříží
@@ -89,7 +90,7 @@ export function rozloz(koren, rozmery = {}) {
       }
       if (z.partner) {
         karty.push({ id: z.partner, role: 'partner', x: px, y: r.y, gen: u.gen, svazek: z, k: u.id });
-        popisky.push({ svazek: z, x: px, y: r.y + M.h });
+        popisky.push({ svazek: z, poradi, x: px, y: r.y + M.h });
       }
     });
     for (const s of m.skupiny) {

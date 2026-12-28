@@ -2,7 +2,7 @@
 .st-stage { --rr-card-height: 6rem; --rr-popisek: 1.7rem; --rr-cara: var(--line-strong, #a8987f); }
 .st-view[data-mode="rozrod"]:has(.rr) { width: auto; }
 .st-stage:has(.rr) { padding: 0; overflow: hidden; }
-.rr-okno { position: relative; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; border-radius: var(--radius); }
+.rr-okno { position: relative; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .rr-okno.je-tah, .rr-okno.je-tah .st-card { cursor: grabbing; }
 .rr-platno { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .rr-cary { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
@@ -28,14 +28,24 @@
 .rr-osa em { font-style: normal; }
 .rr-osa b { color: var(--ink); font-weight: 600; }
 
-.rr-ovl { position: absolute; right: .7rem; top: .7rem; display: flex; gap: .3rem; cursor: default; }
+.rr-cary text { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.rr-cary text.na-plnem { fill: var(--paper); }
+.rr-cislo { flex: none; display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-right: .35rem; border: 1.5px solid var(--rr-cara); border-radius: 50%; font-size: .68rem; line-height: 1; color: var(--ink); }
+.rr-pop.rr-nic { justify-content: center; font-size: .85rem; }
+
+/* lišta nad plátnem: cesta k rodičům (do rozrodu samotného nepatří) a ovládání; karty tak nic nepřekrývá */
+.rr-lista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .5rem .8rem; border-bottom: 1px solid var(--line); }
+.rr-rodice { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; font-size: .9rem; }
+.rr-rodice a { padding: .25rem .7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); text-decoration: none; }
+.rr-rodice a:hover { border-color: var(--accent); }
+.rr-rodice b { font-weight: 600; }
+.rr-ovl { display: flex; gap: .3rem; margin-left: auto; }
 .rr-ovl button { font: inherit; font-size: .9rem; min-width: 2.2rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: .25rem .65rem; cursor: pointer; }
 .rr-ovl button:hover { border-color: var(--accent); }
 
 .rr-leg { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; padding: .5rem 1rem; border-top: 1px solid var(--line); font-size: .8rem; color: var(--muted); }
 .rr-leg span { display: inline-flex; align-items: center; gap: .4rem; }
 .rr-leg i.st-card { width: 1.6rem; height: 1rem; padding: 0; border-left-width: 1px; border-radius: 3px; cursor: default; }
-.rr-nic { margin: 0; padding: 0 1rem .6rem; }
 .rr-mimo { padding: .5rem 1rem .7rem; border-top: 1px solid var(--line); font-size: .9rem; }
 .rr-mimo summary { cursor: pointer; }
 .rr-mimo li { margin: .4rem 0; }
@@ -50,6 +60,7 @@
   .rr-osa { width: 1.5rem; }
   .rr-osa span { padding: 0; justify-content: center; gap: .15rem; writing-mode: vertical-rl; transform: rotate(180deg); font-size: .66rem; white-space: nowrap; }
   .rr-osa.je-tesna em { display: none; }   /* svislý název by přetekl do vedlejší generace */
-  .rr-ovl { top: auto; bottom: .6rem; right: .6rem; }
+  .rr-lista { padding: .5rem; }
+  .rr-rodice a { padding: .45rem .7rem; }
   .rr-ovl button { min-height: 2.4rem; min-width: 2.4rem; }
 }

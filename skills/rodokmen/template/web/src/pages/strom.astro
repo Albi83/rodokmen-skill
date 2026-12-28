@@ -51,11 +51,19 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 
 <script>
   import { rozrodPlatno } from '../scripts/rozrod-platno.ts';
-  import { kotva } from '../lib/rozrod.js';
+  import { kotva, rodiceOsoby } from '../lib/rozrod.js';
 
   type Person = { n: string; y: string; sx: string; rel: string; pl: string; c: string; ln: string; f: string | null; m: string | null;
     fu: boolean; mu: boolean; ch: string[] };
   const { P, G, root } = JSON.parse(document.getElementById('strom-data')!.textContent!) as { P: Record<string, Person>; G: any; root: string };
+  // Vývod i pro osoby bez vlastní stránky (sourozenci, strýcové…), aby přepnutí pohledu nezměnilo vybranou osobu.
+  // P zůstává seznamem osob se stránkou, V je pro vykreslení Vývodu.
+  const V: Record<string, Person> = { ...P };
+  for (const o of Object.values(G.osoby) as any[]) if (!P[o.id]) {
+    const r = rodiceOsoby(G, o.id), otec = r.find((x: any) => x.vztah === 'otec') ?? r.find((x: any) => x.vztah === 'rodič');
+    V[o.id] = { ...o, rel: '', f: otec?.id ?? null, m: r.find((x: any) => x !== otec)?.id ?? null, fu: false, mu: false,
+      ch: (G.vlastni[o.id] ?? []).flatMap((s: string) => G.svazky[s].deti.map((d: any) => d.id)) };
+  }
   const view = document.querySelector<HTMLElement>('.st-view')!;
   const crumbs = document.querySelector<HTMLElement>('.st-crumbs')!;
   const info = document.querySelector<HTMLElement>('.st-info')!;
@@ -89,7 +97,7 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 
   /* ---------- karty ---------- */
   function card(slug: string | null, opts: { cls?: string; label?: string; unknown?: boolean } = {}) {
-    const p = slug ? (mode === 'rozrod' ? G.osoby : P)[slug] : null;   // v rozrodu i osoby bez vlastní stránky
+    const p = slug ? (mode === 'rozrod' ? G.osoby : V)[slug] : null;   // v rozrodu i osoby bez vlastní stránky
     if (!p) return `<div class="st-card is-unknown ${opts.cls ?? ''}"><span class="st-n">${opts.unknown ? 'neznámý' : '?'}</span><span class="st-y">${opts.unknown ? 'v matrice neuveden' : 'zatím hledáme'}</span></div>`;
     const isF = slug === focus;
     return `<button type="button" class="st-card ${isF ? 'is-focus' : ''} ${opts.cls ?? ''}" data-slug="${slug}" style="--c:${p.c || 'var(--line)'}"`
@@ -105,16 +113,16 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
     const cols: (string | null)[][] = [col];
     for (let g = 1; g < G; g++) {
       col = col.flatMap((s) => {
-        const p = s && s !== 'U' ? P[s] : null;
+        const p = s && s !== 'U' ? V[s] : null;
         // u známé osoby oba rodiče (nebo „?“), nad neznámou už jen prázdná místa
         return p ? [p.f ?? (p.fu ? 'U' : null), p.m ?? (p.mu ? 'U' : null)] : ['', ''];
       });
       if (col.every((s) => s === '')) break;                 // dál už nikoho neznáme: prázdné sloupce by vývod posunuly ze středu
       cols.push(col);
     }
-    const kids = P[focus].ch;
+    const kids = V[focus].ch;
     const left = kids.length
-      ? `<div class="vy-kids">${kids.map((k) => card(k, { cls: 'is-small', label: `← ${P[k].sx === 'F' ? 'dcera' : P[k].sx === 'M' ? 'syn' : 'dítě'}` })).join('')}</div>`
+      ? `<div class="vy-kids">${kids.map((k) => card(k, { cls: 'is-small', label: `← ${V[k].sx === 'F' ? 'dcera' : V[k].sx === 'M' ? 'syn' : 'dítě'}` })).join('')}</div>`
       : '';
     return `<div class="vy${kids.length ? ' has-kids' : ''}" data-gens="${cols.length}" style="--gens:${cols.length}">${left}${cols.map((c, g) =>
       `<div class="vy-col" data-g="${g}">${c.map((s, i) => {
@@ -183,8 +191,6 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
   }
   function render() {
     lastGenerations = generationCount();
-    // osoba bez vlastní stránky nemá Vývod – ukáže se vývod nejbližšího přímého předka
-    if (mode === 'vyvod' && !P[focus]) { focus = kotva(G, focus) ?? root; history.replaceState(null, '', `#vyvod/${focus}`); }
     view.dataset.mode = mode;
     chrome();
     if (mode === 'vyvod') { view.innerHTML = vyvod(); fitHeight(); requestAnimationFrame(vyLines); } else platno.vykresli(focus);
@@ -212,7 +218,7 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    const c = t.closest<HTMLElement>('.st-card[data-slug], .st-crumbs a[data-slug]');
+    const c = t.closest<HTMLElement>('.st-card[data-slug], .st-crumbs a[data-slug], .rr-rodice a[data-slug]');
     if (c) {
       e.preventDefault();
       const s = c.dataset.slug!;
