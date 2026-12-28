@@ -12,7 +12,7 @@ Přepracovat režim **Rozrod** na stránce Strom jako úplný rozrod vybrané os
 - Výchozí osoba je 1. generace; zobrazit všechny známé potomky po mužské i ženské linii.
 - První verze má standardně zobrazit 4–5 generací.
 - Rodiče a sourozenci výchozí osoby do jejího rozrodu nepatří.
-- Manželé a partneři potomků se zobrazují, i když nejsou pokrevními potomky.
+- Manželé a partneři výchozí osoby i potomků se zobrazují, i když nejsou pokrevními potomky.
 - Kliknutím na osobu se tato osoba stane novou výchozí osobou; navigace odpovídá Vývodu.
 
 ## Řazení
@@ -47,9 +47,9 @@ Stav současný/ukončený/rozvedený zobrazit samostatným popiskem. Ukončení
 - Neznámého druhého rodiče nedoplňovat odhadem.
 - Zabránit duplicitnímu vykreslení osoby v jedné větvi.
 
-### Povinný test: tři vztahy bratra
+### Povinný test: tři vztahy jedné osoby
 
-Bratr má tři vztahy v tomto pořadí:
+Syntetická testovací osoba má tři vztahy v tomto pořadí:
 1. První manželství: rozvedeni, bezdětné.
 2. Druhé partnerství bez sňatku: ukončené; mají spolu syna Vítka.
 3. Třetí partnerství bez sňatku: současné; bez společných dětí.
@@ -97,6 +97,15 @@ U potomků zobrazovat vztah vůči aktuální výchozí osobě (syn/dcera, vnuk/
 - Kliknutí na osobu nastaví novou výchozí osobu; druhé kliknutí otevře detail podle chování Vývodu.
 - Na mobilu zachovat posouvání a gesto přiblížení.
 
+## Doplnění po vizuálním náhledu (28. 12. 2026)
+
+- Rozrod zůstává čistě potomkový. Rodiče, sourozenci výchozí osoby a další vedlejší příbuzní se do něj nepřidávají.
+- Přidat samostatnou navigaci k doloženému otci/matce výchozí osoby mimo genealogické plátno (např. kompaktní odkazy v hlavičce). Kliknutí nastaví rodiče jako výchozí osobu a zachová režim Rozrod. Je-li znám jen jeden rodič, nabídnout pouze jej. Zachovat také přepnutí do Vývodu se stejnou osobou a historii prohlížeče.
+- Osoba bez známých potomků: zobrazit kartu a stručné sdělení „Nejsou evidováni potomci“, nikoli tvrzení, že osoba byla bezdětná. Nevytvářet prázdné generační řady; omezit zbytečnou prázdnou plochu.
+- Při otevření krátkého rozrodu zobrazit celý strom, pokud se vejde v běžném měřítku. U širokého stromu zachovat dostupnost obou krajů, funkční Celý strom a Vystředit; nezmenšovat text pod čitelnou mez automaticky.
+- Prověřit úplnost potomkových dat včetně bočních větví, historických sourozenců evidovaných pouze v poznámkách a osob mimo přímou linii. Pokud jsou potomky vybrané osoby, patří do jejího rozrodu; pokud nejsou, patří až do Rodokmenu. Nezaměňovat chybějící export za chybějící genealogická data. Nezakládat osoby ani vazby bez podkladů.
+- Každá partnerská spojnice vede od příslušné osoby k vlastnímu partnerovi; nesmí vzniknout dojem partnerství mezi partnerkami. Popisek stavu vztahu patří k příslušné spojnici. Děti vycházejí ze správného rodičovského uzlu.
+
 ## Technické zásady
 
 - Nejdříve prověřit skutečný datový model manželství, partnerství, rodičovství a časové platnosti.
@@ -123,11 +132,17 @@ U potomků zobrazovat vztah vůči aktuální výchozí osobě (syn/dcera, vnuk/
 - [ ] Ověření 4–5 generací, dlouhých jmen a širokého větvení na Full HD, ultrawide a mobilu.
 - [ ] Vývod a ostatní části webu beze změny.
 
+- [ ] Z osoby bez potomků lze přejít na oba známé rodiče bez změny režimu.
+- [ ] Přepnutí Vývod/Rozrod zachová vybranou osobu.
+- [ ] Při výběru společného předka se zobrazí všechny evidované potomkové větve včetně dcer a jejich potomků.
+- [ ] Krátký rozrod nemá zbytečnou prázdnou plochu; široký lze prohlédnout celý.
+- [ ] Příbuzní mimo potomkovou linii se nezobrazují.
+
 ## Mimo rozsah
 
 - Neměnit genealogická data jen kvůli vizualizaci.
 - Neměnit stávající Vývod.
-- Neimplementovat zde kombinovaný Rodokmen s rozbalováním předků a potomků; ten bude samostatným úkolem.
+- Neimplementovat zde kombinovaný Rodokmen s rozbalováním předků a potomků; ten bude samostatným úkolem podle dokumentu `specifikace-rodokmenu.md`.
 
 ## Před sloučením
 
