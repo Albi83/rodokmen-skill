@@ -34,8 +34,9 @@ RINGS = [(0, 240), (240, 440), (440, 650), (650, 880), (880, 1100), (1100, 1380)
          (1380, 1640), (1640, 1870), (1870, 2010), (2010, 2130), (2130, 2240)]
 if HLUBOKY:
     RINGS += [(2240, 2370), (2370, 2480), (2480, 2580)]
-BASE = {8: "#EFB45F", 9: "#F09A78", 10: "#E58AA6", 11: "#B99AE0",
-        12: "#86B8E8", 13: "#6FCBB9", 14: "#9CD17A", 15: "#D3D46A"}
+# Stejná schválená paleta jako v export_web.py; rody mají vlastní barvy nezávislé na akcentu webu.
+BASE = {8: "#C18B3A", 9: "#CD8064", 10: "#BD708C", 11: "#9B85BE",
+        12: "#76A5CF", 13: "#58B3A5", 14: "#88AC68", 15: "#B6B953"}
 LIGHT = {3: 0.0, 4: 0.18, 5: 0.32, 6: 0.44, 7: 0.55, 8: 0.64, 9: 0.72, 10: 0.78, 11: 0.82, 12: 0.85, 13: 0.88}
 SIDE_COL = {0: "#E9DFCF", 1: "#D6E2EC"}          # father / mother half, generations 1–2
 EMPTY, FONT = "#ECE8E0", "Helvetica Neue, Helvetica, Arial, sans-serif"
@@ -160,7 +161,7 @@ for k in slots:
         rm = (r0 + r1) / 2
         lines = []
         if g == 3 and k in LINES:
-            lines.append((LINES[k][0].upper(), 21, 'font-weight="700" letter-spacing="4" fill="#5A4632"'))
+            lines.append((LINES[k][0].upper(), 21, 'font-weight="700" letter-spacing="4" fill="#2A1E14"'))
         lines.append((name, {1: 40, 2: 34, 3: 30, 4: 27}[g], f'font-weight="600" {style}'))
         if yrs:
             lines.append((yrs, {1: 30, 2: 27, 3: 24, 4: 22}[g], f'{style}'))
