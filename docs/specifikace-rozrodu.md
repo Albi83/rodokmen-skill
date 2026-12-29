@@ -78,6 +78,7 @@ Jména a data, která nejsou v genealogických datech doložena, nevymýšlet.
 - Zachovat barevné označení rodů; nezavádět barvy podle pohlaví.
 - Zobrazovat stejné osobní údaje jako ve Vývodu.
 - Výchozí osobu zvýraznit stejně jako ve Vývodu.
+- Přímou linii od výchozí osoby k referenční osobě webu (`site.root`) zvýraznit stejně jako v Rodokmenu: béžové karty, silnější zlatohnědé spojnice (`lib/linie.js`).
 
 ## Neúplné údaje a nejistota
 

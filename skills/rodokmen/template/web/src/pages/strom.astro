@@ -167,10 +167,10 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
   }
 
   /* ---------- rozrod ---------- */
-  const platno = rozrodPlatno({ graf: G, view, card, esc });
+  const platno = rozrodPlatno({ graf: G, view, card, esc, referencni: root });
 
   /* ---------- rodokmen ---------- */
-  const rodokmen = rodokmenPlatno({ graf: G, view, card, esc });
+  const rodokmen = rodokmenPlatno({ graf: G, view, card, esc, referencni: root });
   let pohled: { osoba: string; otevrene: string[] } = vychoziPohled(G, root);
   let drz: string | null = null;                              // karta, která má po překreslení zůstat na místě
   const adresa = (m: Mode, slug: string) => `#${m}/${slug}${m === 'rodokmen' && pohled.osoba === slug ? `/${pohled.otevrene.join(',')}` : ''}`;

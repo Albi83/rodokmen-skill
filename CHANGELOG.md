@@ -1,3 +1,9 @@
+## 0.14.1 – 29. 12. 2026
+
+**Změny**
+- Strom: Rozrod i Rodokmen stejně zvýrazňují přímou linii od vybrané osoby k výchozí osobě webu (béžové karty, zlatohnědé spojnice);
+  Rodokmen dál i přímé předky. Legenda tomu odpovídá. Vývod, rozmístění karet a data se nemění.
+
 ## 0.14.0 – 29. 12. 2026
 
 Stránka Strom má tři pohledy na jednu osobu a skill umí volitelný společný graf příbuzných. `osoby.py` ani `SIDE` se nemění;

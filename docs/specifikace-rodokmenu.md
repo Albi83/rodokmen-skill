@@ -30,6 +30,8 @@ Přepnutí režimu zachovává vybranou osobu. Všechny tři režimy čtou stejn
 
 - Výchozí osoba: vínový rámeček.
 - Všichni známí přímí předci po otci i po matce: béžové pozadí, spojnice k nim zlatohnědé a silnější.
+- Přímí potomci na cestě od výchozí osoby k referenční osobě webu (`site.root`): stejné béžové pozadí a zlatohnědé spojnice. Referenční osoba se výběrem ve stromu nemění.
+  Partner na linii zůstává neutrální, svazek se zvýrazní jen od osoby na linii k uzlu.
 - Ostatní příbuzní: neutrální pozadí.
 - Po změně výchozí osoby se zvýraznění přepočítá. Proužky rodů, šrafování pravděpodobných osob a čárkování vazeb zůstávají.
 

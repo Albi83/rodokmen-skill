@@ -21,6 +21,14 @@
 .rr-k .st-y { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-card.is-prob { background-image: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--muted) 11%, transparent) 7px 9px); }
 
+/* Přímá linie (Rozrod i Rodokmen). Jen barva pozadí a čar: proužek rodu, šrafování nejistých a čárkování vazeb zůstávají. */
+.rr { --rr-primy: #f3e6cb; --rr-linie: #a57a2c; }
+.rr .st-card.je-primy { background-color: var(--rr-primy); }
+.rr .rr-dite.je-linie { stroke: var(--rr-linie); stroke-width: 2.25; }
+.rr .rr-svazek.je-linie { stroke: var(--rr-linie); stroke-width: 3; }
+.rr .rr-cary circle.je-linie { stroke: var(--rr-linie); }
+.rr .rr-cary circle.je-manzelstvi.je-linie { fill: var(--rr-linie); }
+
 .rr-pop { position: absolute; width: var(--st-card-width); height: var(--rr-popisek); display: flex; align-items: center; padding: 0 .3rem; font-size: .72rem; line-height: 1.15; color: var(--muted); }
 
 .rr-osa { position: absolute; left: 0; top: 0; bottom: 0; width: 8.4rem; overflow: hidden; background: var(--paper); border-right: 1px solid var(--line); pointer-events: none; }

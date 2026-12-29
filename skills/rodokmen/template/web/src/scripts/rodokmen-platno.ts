@@ -1,6 +1,7 @@
 // Rodokmen, 3. část: vykreslení, rozbalovací značky a plocha (posun tažením, přiblížení kolečkem, prsty i tlačítky).
 // Posun a přiblížení jsou vlastní kopií z rozrod-platno.ts; vyčlenění společné části je námět pro další verzi. Vzhled karet, čar a legendy je z rozrod.css a strom.astro.
-import { primiPredci, sestavRodokmen, vychoziPohled } from '../lib/rodokmen.js';
+import { obarviSpojnice, zvyrazneni } from '../lib/linie.js';
+import { sestavRodokmen, vychoziPohled } from '../lib/rodokmen.js';
 import { rozlozRodokmen } from '../lib/rodokmen-rozlozeni.js';
 import { nazevGenerace, popisSvazku } from '../lib/rozrod.js';
 
@@ -8,9 +9,9 @@ type Karta = (id: string, opts: { cls?: string; label?: string }) => string;
 type Pohled = { osoba: string; otevrene: string[] };
 const MIN = 0.12, MAX = 2, OKRAJ = 24, CITELNE = 0.7;
 
-export function rodokmenPlatno({ graf, view, card, esc }: { graf: any; view: HTMLElement; card: Karta; esc: (v: unknown) => string }) {
+export function rodokmenPlatno({ graf, view, card, esc, referencni }: { graf: any; view: HTMLElement; card: Karta; esc: (v: unknown) => string; referencni: string }) {
   let okno: HTMLElement | null = null, platno: HTMLElement, osa: HTMLElement, pohled: Pohled;
-  let predci = new Set<string>(), svazkyPredku = new Set<string>();   // přímá linie výchozí osoby: lidé a svazky, ze kterých pochází
+  let Z: any = null;   // zvýraznění: předci vybrané osoby a linie od ní dolů k referenční
   let R: any = null, t = { x: 0, y: 0, k: 1 }, sirkaKarty = 0, rucne = false;
   const px = (jmeno: string) => {
     const v = getComputedStyle(view.parentElement!).getPropertyValue(jmeno).trim();
@@ -32,14 +33,13 @@ export function rodokmenPlatno({ graf, view, card, esc }: { graf: any; view: HTM
     const kde = `style="left:${k.x}px;top:${k.y}px"`;
     if (!k.id) return `<div class="rr-k" ${kde}><div class="st-card is-unknown"><span class="st-lab">${k.role}</span><span class="st-y">neevidován${k.role === 'matka' ? 'a' : ''}</span></div></div>`;
     const o = graf.osoby[k.id], label = [k.uzel.vztah, k.uzel.nejiste && 'nejistá vazba', o.nejista && 'pravděpodobná osoba'].filter(Boolean).join(' · ');
-    return `<div class="rr-k${k.odkaz ? ' je-odkaz' : ''}" data-id="${esc(k.id)}" ${kde}>${card(k.id, { label, cls: [o.nejista && 'is-prob', predci.has(k.id) && 'je-predek'].filter(Boolean).join(' ') })}${k.odkaz ? '' : znacky(k.uzel)}</div>`
+    return `<div class="rr-k${k.odkaz ? ' je-odkaz' : ''}" data-id="${esc(k.id)}" ${kde}>${card(k.id, { label, cls: [o.nejista && 'is-prob', Z.lide.has(k.id) && 'je-primy'].filter(Boolean).join(' ') })}${k.odkaz ? '' : znacky(k.uzel)}</div>`
       + (k.odkaz && k.role !== 'partner' ? popisek('', k.x, k.y + R.rozmery.h, 'už je zobrazen/a jinde') : '');
   }
-  const kPredkum = (s: any) => svazkyPredku.has(s.svazek) && (s.druh === 'svazek' || s.dite === pohled.osoba || predci.has(s.dite));
   const cara = (s: any) => {
     const d = s.body.map(([x, y]: number[], i: number) => `${i ? 'L' : 'M'}${x},${y}`).join('');
     const cls = s.nejiste ? 'je-nejista' : s.druh === 'svazek' ? `je-${s.typ ?? 'neuveden'}` : '';
-    return `<path class="${s.druh === 'svazek' ? 'rr-svazek' : 'rr-dite'} ${cls}${kPredkum(s) ? ' je-linie' : ''}" d="${d}"/>`;
+    return `<path class="${s.druh === 'svazek' ? 'rr-svazek' : 'rr-dite'} ${cls}${s.linie ? ' je-linie' : ''}" d="${d}"/>`;
   };
   const LEGENDA: [string, string][] = [['je-manzelstvi', 'manželství'], ['je-partnerstvi', 'partnerství bez sňatku'], ['je-neuveden', 'druh svazku neuveden'], ['je-nejista', 'nejistá vazba']];
 
@@ -123,8 +123,7 @@ export function rodokmenPlatno({ graf, view, card, esc }: { graf: any; view: HTM
     const stara = drz && okno?.isConnected ? R.karty.find((k: any) => k.id === drz && !k.odkaz) ?? R.karty.find((k: any) => k.id === drz) : null;
     const misto = stara && { x: t.x + stara.x * t.k, y: t.y + stara.y * t.k };
     pohled = p;
-    predci = primiPredci(graf, p.osoba);
-    svazkyPredku = new Set([p.osoba, ...predci].map((x) => graf.puvod[x]).filter(Boolean));
+    Z = zvyrazneni(graf, p.osoba, referencni, true);
     sirkaKarty = px('--st-card-width');
     const mobil = matchMedia('(max-width: 760px)').matches, v = sestavRodokmen(graf, p)!;
     const zakladni = [...v.otevrene].sort().join() === [...sestavRodokmen(graf, vychoziPohled(graf, p.osoba))!.otevrene].sort().join();
@@ -135,14 +134,14 @@ export function rodokmenPlatno({ graf, view, card, esc }: { graf: any; view: HTM
           <button type="button" class="rk-sbalit" title="Zobrazit jen základní rodinné okolí vybrané osoby"${zakladni ? ' disabled' : ''}>Sbalit vše</button><button type="button" data-co="stred">Vystředit</button><button type="button" data-co="cely">Celý výřez</button></div></div>
       <div class="rr-okno" role="group" aria-label="Rodokmen – plátno se posouvá tažením a přibližuje kolečkem">
         <div class="rr-platno" style="width:${R.sirka}px;height:${R.vyska}px">
-          <svg class="rr-cary" width="${R.sirka}" height="${R.vyska}" aria-hidden="true">${[...R.spojnice].sort((a: any, b: any) => +kPredkum(a) - +kPredkum(b)).map(cara).join('')}${R.uzly.map((u: any) =>
-            `<circle class="${u.nejiste ? 'je-nejista' : `je-${u.typ ?? 'neuveden'}`}${svazkyPredku.has(u.svazek) ? ' je-linie' : ''}" cx="${u.x}" cy="${u.y}" r="${u.poradi ? 9 : 4.5}"/>${u.poradi ? `<text x="${u.x}" y="${u.y}" class="${u.typ === 'manzelstvi' && !u.nejiste ? 'na-plnem' : ''}">${u.poradi}</text>` : ''}`).join('')}</svg>
+          <svg class="rr-cary" width="${R.sirka}" height="${R.vyska}" aria-hidden="true">${obarviSpojnice(R, graf, Z).map(cara).join('')}${R.uzly.map((u: any) =>
+            `<circle class="${u.nejiste ? 'je-nejista' : `je-${u.typ ?? 'neuveden'}`}${Z.svazky.has(u.svazek) ? ' je-linie' : ''}" cx="${u.x}" cy="${u.y}" r="${u.poradi ? 9 : 4.5}"/>${u.poradi ? `<text x="${u.x}" y="${u.y}" class="${u.typ === 'manzelstvi' && !u.nejiste ? 'na-plnem' : ''}">${u.poradi}</text>` : ''}`).join('')}</svg>
           ${R.karty.map(kartaNa).join('')}
           ${R.popisky.map((q: any) => popisek('rr-sv', q.x, q.y, (q.poradi ? `<b class="rr-cislo">${q.poradi}</b>` : '') + esc(popisSvazku(q.svazek)))).join('')}
         </div>
         <div class="rr-osa">${R.generace.map((g: any) => `<span><em>${nazevRady(g.g)}</em></span>`).join('')}</div>
       </div>
-      <p class="rr-leg">${LEGENDA.map(([c, n]) => `<span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek ${c}" d="M1,4H33"/></svg>${n}</span>`).join('')}<span><i class="st-card is-prob"></i>pravděpodobná osoba</span><span><i class="st-card je-predek"></i>přímý předek</span><span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek je-manzelstvi je-linie" d="M1,4H33"/></svg>spojnice k předkům</span></p>
+      <p class="rr-leg">${LEGENDA.map(([c, n]) => `<span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek ${c}" d="M1,4H33"/></svg>${n}</span>`).join('')}<span><i class="st-card is-prob"></i>pravděpodobná osoba</span><span><i class="st-card je-primy"></i>přímý předek${Z.potomci.size ? ` nebo přímý potomek v linii (${esc(graf.osoby[referencni].n.split(' ')[0])})` : ''}</span><span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek je-manzelstvi je-linie" d="M1,4H33"/></svg>spojnice přímé linie</span></p>
     </div>`;
     okno = view.querySelector<HTMLElement>('.rr-okno')!; platno = view.querySelector<HTMLElement>('.rr-platno')!; osa = view.querySelector<HTMLElement>('.rr-osa')!;
     vyska();
