@@ -237,7 +237,6 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
     const zn = t.closest<HTMLElement>('.rk-zn');
     if (zn) {   // rozbalit nebo sbalit větev; kliknutá karta zůstane na místě
       const kdo = zn.dataset.kdo!, klic = zn.dataset.klic!;
-      if (zn.dataset.prechod) { drz = kdo; go(kdo, 'rodokmen'); return; }
       pohled = prepni(G, pohled, klic);
       history.pushState(null, '', adresa('rodokmen', focus));
       rodokmen.vykresli(pohled, kdo, klic);

@@ -1,7 +1,8 @@
 // Rodokmen, 1. část: který výřez grafu (rozrod-graf.js) je právě vidět. Bez DOM a bez rozměrů – testy tests/web/rodokmen.test.mjs.
 //
 // Pohled = { osoba, otevrene }. Otevřené větve jsou klíče „r:id“ (rodiče), „s:id“ (sourozenci) a „d:id“ (partneři a děti).
-// Nahoru se jde vždy jen po jedné straně páru, ze kterého se vychází: buď od výchozí osoby, nebo od jejího partnera.
+// Nad výchozím párem se jde vždy jen po jedné straně: buď od výchozí osoby, nebo od jejího partnera. Předci partnerů
+// ostatních příbuzných se kreslí přímo nad nimi. Rozbalení nikdy nemění výchozí osobu.
 // Každý člověk se nakreslí jednou, blíž k výchozí osobě; na dalším místě je jen odkaz.
 import { vztahPotomka, vztahPartnera } from './rozrod.js';
 
@@ -47,8 +48,9 @@ export function vztahPribuzneho(graf, id, nahoru, dolu) {
 /**
  * Vrací { kmen, otevrene, osob }.
  *   kmen  = { uzel, kotva, rodice: { svazek, otec, matka } | null, pred: [uzel], po: [uzel], bezRodicu }; otec a matka jsou zase kmen nebo null
- *   uzel  = { id, vztah, nejiste, odkaz, svazky: [{ id, svazek, partner: uzel | null, odkaz, deti: [uzel] }], znacky }
- *   znacky = { nahoru, strany, dolu }: { n: skrytých lidí, klic, otevreno, prechod } – prechod = nejdřív se musí změnit výchozí osoba
+ *   uzel  = { id, vztah, nejiste, odkaz, svazky: [{ id, svazek, partner: uzel | null, odkaz, deti: [uzel] }], znacky, strom }
+ *   strom = u partnera příbuzného jeho vlastní kmen (rodiče a sourozenci), když je otevřený
+ *   znacky = { nahoru, strany, dolu }: { n: skrytých lidí, klic, otevreno }
  *   otevrene = jen klíče, které se opravdu použily
  */
 export function sestavRodokmen(graf, pohled) {
@@ -60,7 +62,7 @@ export function sestavRodokmen(graf, pohled) {
     videt.add(id);
     return { id, vztah, nejiste, odkaz, svazky: [], znacky: {} };
   };
-  const znacka = (u, kam, klic, lide, otevreno = false, prechod = false) => znacky.push({ u, kam, klic, lide, otevreno, prechod });
+  const znacka = (u, kam, klic, lide, otevreno = false) => znacky.push({ u, kam, klic, lide, otevreno });
   const pouzij = (klic) => chci.has(klic) && !!pouzite.add(klic);
 
   /** Partneři a děti; `mimo` = svazek, který už je nakreslený jako rodičovský pár. vztahDitete(id) pojmenuje dítě. */
@@ -79,9 +81,14 @@ export function sestavRodokmen(graf, pohled) {
       const z = { id, svazek: s, partner, deti: s.deti.map((d) => uz(d.id, vztahDitete(d.id, 1), d.nejiste)) };
       u.svazky.push(z);
       if (partner && !partner.odkaz) {
-        const r = rodice(graf, p), vychozi = u.id === pohled.osoba;
-        if (r) znacka(partner, 'nahoru', `r:${p}`, [r.otec, r.matka].filter(Boolean), vychozi && kotva === p, !vychozi);
-        else partner.bezRodicu = vychozi;
+        const r = rodice(graf, p);
+        if (u.id !== pohled.osoba) fronta.push(() => {
+          const k = { uzel: partner, strana: 1, kotva: p, rodice: null, pred: [], po: [] };
+          nahoru(k, p, 0, ` · ${osoby[p].n.split(' ')[0]}`);
+          if (k.rodice) partner.strom = k;
+        });
+        else if (r) znacka(partner, 'nahoru', `r:${p}`, [r.otec, r.matka].filter(Boolean), kotva === p);
+        else partner.bezRodicu = true;
       }
       for (const d of z.deti) fronta.push(() => dolu(d, (x, g) => vztahDitete(x, g + 1), null, osoby[d.id].sx && d.vztah.match(/^(pra)*(syn|dcera|vnuk|vnučka)$/) ? d.vztah : ''));
     }
@@ -124,16 +131,16 @@ export function sestavRodokmen(graf, pohled) {
   if (kotva !== pohled.osoba) nahoru({ uzel: kmen.uzel, strana: 0, pred: [], po: [] }, pohled.osoba, 0, '');   // jen značky „moji rodiče“ a „moji sourozenci“
   nahoru(kmen, kotva, 0, kotva === pohled.osoba ? '' : ` · ${osoby[kotva].n.split(' ')[0]}`);
   while (fronta.length) fronta.shift()();
-  for (const { u, kam, klic, lide, otevreno, prechod } of znacky) {
+  for (const { u, kam, klic, lide, otevreno } of znacky) {
     const n = new Set(lide.filter((x) => !videt.has(x))).size;
-    if (otevreno || n) u.znacky[kam] = { n, klic, otevreno, prechod };
+    if (otevreno || n) u.znacky[kam] = { n, klic, otevreno };
   }
   return { kmen, otevrene: [...pouzite], osob: videt.size };
 }
 
 /** Projde všechny nakreslené uzly. */
 export function projdiVse(k, fn) {
-  const uzel = (u) => { fn(u); for (const s of u.svazky) { if (s.partner) fn(s.partner); s.deti.forEach(uzel); } };
-  uzel(k.uzel); k.pred.forEach(uzel); k.po.forEach(uzel);
-  for (const r of [k.rodice?.otec, k.rodice?.matka]) if (r) projdiVse(r, fn);
+  const kolem = (q) => { q.pred.forEach(uzel); q.po.forEach(uzel); for (const r of [q.rodice?.otec, q.rodice?.matka]) if (r) projdiVse(r, fn); };
+  const uzel = (u) => { fn(u); for (const s of u.svazky) { if (s.partner) { fn(s.partner); if (s.partner.strom) kolem(s.partner.strom); } s.deti.forEach(uzel); } };
+  uzel(k.uzel); kolem(k);
 }

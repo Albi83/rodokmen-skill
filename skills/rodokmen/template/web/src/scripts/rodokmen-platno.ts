@@ -23,8 +23,8 @@ export function rodokmenPlatno({ graf, view, card, esc }: { graf: any; view: HTM
   function znacky(u: any) {
     return Object.entries(u.znacky).map(([kam, z]: [string, any]) => {
       const [sipka, co] = KAM[kam], jmeno = graf.osoby[u.id].n;
-      const popis = z.otevreno ? `Sbalit: ${co} (${jmeno})` : z.prechod ? `Přejít na: ${jmeno} – ${co}` : `Zobrazit: ${co} (${jmeno}), skryto ${lidi(z.n)}`;
-      return `<button type="button" class="rk-zn je-${kam}${z.otevreno ? ' je-otevreno' : ''}" data-klic="${esc(z.klic)}" data-kdo="${esc(u.id)}"${z.prechod ? ' data-prechod="1"' : ''} title="${esc(popis)}" aria-label="${esc(popis)}" aria-expanded="${z.otevreno}">${z.otevreno ? '−' : `${sipka} ${z.n}`}</button>`;
+      const popis = z.otevreno ? `Sbalit: ${co} (${jmeno})` : `Zobrazit: ${co} (${jmeno}), skryto ${lidi(z.n)}`;
+      return `<button type="button" class="rk-zn je-${kam}${z.otevreno ? ' je-otevreno' : ''}" data-klic="${esc(z.klic)}" data-kdo="${esc(u.id)}" title="${esc(popis)}" aria-label="${esc(popis)}" aria-expanded="${z.otevreno}">${z.otevreno ? '−' : `${sipka} ${z.n}`}</button>`;
     }).join('');
   }
   const popisek = (typ: string, x: number, y: number, html: string) => `<div class="rr-pop ${typ}" style="left:${x}px;top:${y}px">${html}</div>`;

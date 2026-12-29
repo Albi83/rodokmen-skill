@@ -23,7 +23,7 @@ function graf(rodiny) {
 const RODINA = [
   ['Otec', 'Matka', 'Bratr', 'Petr', 'Sestra'], ['Deda', 'Baba', 'Strejda', 'Otec', 'Tetka'], ['Dedek', 'Babka', 'Matka', 'Ujec'],
   ['Petr', 'Jana', 'Syn', 'Dcera'], ['Tchan', 'Tchyna', 'Jana', 'Svagr'], ['Pradeda', 'Prababa', 'Prastryc', 'Deda'],
-  ['Strejda', 'Zena', 'Bratranec', 'Sestrena'], ['Otec', 'Druha', 'Polobratr'], ['Bratranec', 'Nevesta', 'Pravnuk'], ['Otcena', 'Matkana', 'Nevesta'], ['', 'Samota', 'Dedek'],
+  ['Strejda', 'Zena', 'Bratranec', 'Sestrena'], ['Otec', 'Druha', 'Polobratr'], ['Bratranec', 'Nevesta', 'Pravnuk'], ['Tatik', 'Matkana', 'Nevesta'], ['', 'Samota', 'Dedek'],
   ['Praded', 'Prabab', 'Baba', 'Babin'], ['Babin', 'Babina', 'Babinec'], ['Babinec', 'Babincova', 'Babinek'],
 ];
 const G = graf(RODINA);
@@ -49,6 +49,10 @@ function zkontroluj(p, g = G) {   // nic se nepřekrývá, každá osoba je jedn
     const [[x1, y1], [x2, y2]] = [s.body[i - 1], s.body[i]];
     if (y1 === y2) for (const k of R.karty) assert.ok(!(y1 > k.y + 1 && y1 < k.y + h - 1 && Math.max(x1, x2) > k.x + 1 && Math.min(x1, x2) < k.x + w - 1), `čára ${s.svazek} přes ${k.id}`);
   }
+  // spojnice dvou různých svazků nesmí ležet na sobě (křížit se smí)
+  const vod = R.spojnice.flatMap((s) => s.body.slice(1).map((b, i) => [s.svazek, s.body[i], b])).filter(([, a, b]) => a[1] === b[1]);
+  for (const [s1, a, b] of vod) for (const [s2, c, d] of vod) if (s1 < s2 && a[1] === c[1])
+    assert.ok(Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])) < 1, `čáry ${s1} a ${s2} na sobě v pohledu ${p.otevrene}`);
   return R;
 }
 
@@ -84,7 +88,30 @@ test('strýcové a bratranci: do stran i dolů může být otevřeno víc větv�
   assert.equal(uzel(p, 'Bratranec').vztah, 'bratranec');
   assert.equal(uzel(p, 'Strejda').vztah, 'strýc');
   assert.equal(uzel(p, 'Polobratr').vztah, 'nevlastní bratr');
-  assert.equal(uzel(p, 'Nevesta').znacky.nahoru.prechod, true);
+  assert.equal(uzel(p, 'Nevesta').znacky.nahoru.n, 2);
+});
+
+test('▲ u partnera příbuzného: předci se ukážou nad ním, výchozí osoba ani zbytek se nezmění', () => {
+  let p = vychoziPohled(G, 'Petr');
+  for (const k of ['s:Otec', 'd:Strejda', 'd:Bratranec']) p = prepni(G, p, k);
+  const pred = videt(p), z = prepni(G, p, 'r:Nevesta');
+  assert.equal(z.osoba, 'Petr');
+  ma(z, ...pred, 'Tatik', 'Matkana');
+  assert.equal(videt(z).size, pred.size + 2);
+  assert.equal(uzel(z, 'Tatik').vztah, 'otec · Nevesta');
+  assert.equal(uzel(z, 'Nevesta').znacky.nahoru.otevreno, true);
+  const R = zkontroluj(z), karta = (id) => R.karty.find((k) => k.id === id);
+  assert.equal(karta('Tatik').y, karta('Strejda').y); assert.ok(karta('Tatik').x < karta('Matkana').x);
+  assert.deepEqual([...videt(prepni(G, z, 'r:Nevesta'))].sort(), [...pred].sort());
+});
+
+test('▲ u partnera dítěte a u další partnerky otce: otec zůstává vlevo, sourozenci jdou otevřít taky', () => {
+  const g = graf([...RODINA, ['Syn', 'Snacha', 'Vnuk'], ['Svat', 'Svatka', 'Snacha', 'Svatovic'], ['Prasvat', 'Prasvatka', 'Svat'], ['Dru', 'Drua', 'Druha', 'Druhy']]);
+  let p = vychoziPohled(g, 'Petr');
+  for (const k of ['d:Syn', 's:Snacha', 'r:Svat', 'd:Otec', 's:Druha']) { p = prepni(g, p, k); assert.equal(p.osoba, 'Petr'); assert.ok(p.otevrene.includes(k), k); zkontroluj(p, g); }
+  const R = zkontroluj(p, g), x = (id) => R.karty.find((k) => k.id === id).x;
+  for (const [o, m] of [['Svat', 'Svatka'], ['Prasvat', 'Prasvatka'], ['Dru', 'Drua'], ['Otec', 'Matka']]) assert.ok(x(o) < x(m), `${o} vlevo od ${m}`);
+  assert.ok(R.karty.some((k) => k.id === 'Svatovic') && R.karty.some((k) => k.id === 'Druhy'));
 });
 
 test('sbalení větve sbalí i všechno, co z ní vedlo', () => {
@@ -122,7 +149,7 @@ test('každá osoba i každá otevřená větev drží pohromadě (náhodné kli
   for (const id of Object.keys(G.osoby)) {
     let p = vychoziPohled(G, id);
     for (let i = 0; i < 25; i++) {
-      const z = []; projdiVse(sestavRodokmen(G, p).kmen, (u) => z.push(...Object.values(u.znacky).filter((q) => !q.prechod)));
+      const z = []; projdiVse(sestavRodokmen(G, p).kmen, (u) => z.push(...Object.values(u.znacky)));
       zkontroluj(p); if (!z.length) break;
       p = prepni(G, p, z[rnd(z.length)].klic);
       assert.ok(videt(p).has(id));
