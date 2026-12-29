@@ -57,6 +57,23 @@ P = {
 - `HYPOTEZY` – `dict(rod=8, nadpis="…", text="…", polozky=[("jméno", "text")], zaznamy=[klíče])` → stránka rodu.
 - `SAME = {350: 140}` – předek, který je v rodokmenu dvakrát (alias → hlavní číslo; alias v `P` může mít `f=["TÁŽ OSOBA jako 140"]`).
 
+## `rodiny.json` – další osoby a svazky pro Rozrod (nepovinné)
+Kekulé číslo umí jen jeden pár rodičů. Další manželství, partnerství bez sňatku, rozvod a potomky sourozenců piš sem; `osoby.py` se nemění.
+```json
+{"osoby": {"tomas": {"n": "Tomáš Novák", "y": "* 1976", "sex": "M", "st": "fam", "t": "text", "bok": {"k": 2, "n": "přesné n ze SIDE"}}},
+ "svazky": [{"partneri": [2, 3], "deti": ["tomas"]},
+            {"partneri": ["tomas", "alena"], "typ": "manzelstvi", "stav": "rozvod", "od": "1997", "do": "1999", "bezdetny": true}]}
+```
+- Číslo = předek z `osoby.py`, text = klíč z `osoby`. `bok` nahradí textový zápis ze `SIDE`, aby osoba nebyla ve stromu dvakrát.
+  Dále `f` (fakta jako v `osoby.py`, kvůli přesnému datu narození), `misto`, `zije: true/false`.
+- `typ`: `manzelstvi`, `partnerstvi`; `stav` nezávisle: `soucasny`, `ukonceny`, `rozvod`, `ovdoveni`. Co nevíš, vynech – web to nedomýšlí.
+  Neznámý druhý rodič: jen jeden partner. Nejistá vazba: `"nejiste": true` u svazku, u dítěte `{"o": "klíč", "nejiste": true}`.
+- Pořadí svazků: `poradi` (u všech svazků osoby), jinak `od`, jinak narození prvního dítěte, jinak pořadí v souboru.
+  Druhý svazek téže dvojice: `"novy": true`.
+- Sourozence ze `SIDE` web zařadí sám, je-li zapsaný u sourozence v linii („sestra Jana“), nebo u společného rodiče (`k` rodiče, text
+  „Dcera Karla, sestra Josefa“, známý rok narození). Jejich partnery a děti piš sem; `bok` pak zápis ze `SIDE` nahradí.
+- Kdo žije nebo by mohl žít, je při nasazení jen „Žijící osoba“ bez údajů o vztazích. Chyby v souboru vypíše `npm run build` („POZOR: data/rodiny.json“).
+
 ## `zaznamy.json` – zápisy
 ```json
 [{"klic": "holice_krest_jan_novak_1890", "svazek": "1a0b2337", "snimek": 57, "druh": "N",
