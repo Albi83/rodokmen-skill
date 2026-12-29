@@ -1,10 +1,10 @@
 ---
-// Strom: dva pohledy na jednu vybranou osobu, mezi kterými se přepíná a „listuje“ kliknutím.
+// Strom: tři pohledy na jednu vybranou osobu, mezi kterými se přepíná a „listuje“ kliknutím.
 //  • Vývod – vybraná osoba vlevo, doprava předci; počet sloupců se odvozuje od šířky plátna.
 //  • Rozrod – vybraná osoba nahoře, pod ní všichni známí potomci po mužské i ženské linii (5 generací) s partnery.
 //    Logika je v lib/rozrod-graf.js a lib/rozrod.js, rozložení v lib/rozrod-rozlozeni.js, plátno v scripts/rozrod-platno.ts.
 //  • Rodokmen – vybraná osoba uprostřed, předci nahoru, sourozenci do stran, děti dolů; větve se rozbalují značkami.
-//    Výběr je v lib/rodokmen.js, rozložení v lib/rodokmen-rozlozeni.js, plátno v scripts/rodokmen-platno.ts. (prototyp)
+//    Výběr je v lib/rodokmen.js, rozložení v lib/rodokmen-rozlozeni.js, plátno v scripts/rodokmen-platno.ts.
 // Kliknutí na osobu z ní udělá vybranou (strom se přelistuje), druhé kliknutí na vybranou otevře její stránku.
 // Adresa #vyvod/<slug> nebo #rozrod/<slug> (u Rodokmenu i s otevřenými větvemi) jde poslat dál a funguje i tlačítko Zpět v prohlížeči.
 import Base from '../layouts/Base.astro';

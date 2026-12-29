@@ -1,6 +1,5 @@
 // Rodokmen, 3. část: vykreslení, rozbalovací značky a plocha (posun tažením, přiblížení kolečkem, prsty i tlačítky).
-// Prototyp. Posun a přiblížení jsou zatím vlastní kopií z rozrod-platno.ts, aby se schválený Rozrod neměnil; až bude Rozrod
-// přijatý, společná část se vyčlení do jednoho souboru. Vzhled karet, čar a legendy je z rozrod.css a strom.astro.
+// Posun a přiblížení jsou vlastní kopií z rozrod-platno.ts; vyčlenění společné části je námět pro další verzi. Vzhled karet, čar a legendy je z rozrod.css a strom.astro.
 import { primiPredci, sestavRodokmen, vychoziPohled } from '../lib/rodokmen.js';
 import { rozlozRodokmen } from '../lib/rodokmen-rozlozeni.js';
 import { nazevGenerace, popisSvazku } from '../lib/rozrod.js';
