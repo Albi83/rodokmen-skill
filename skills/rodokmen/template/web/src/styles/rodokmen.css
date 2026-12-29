@@ -1,12 +1,5 @@
-/* Rodokmen: jen to, co nemá Rozrod – rozbalovací značky na okrajích karet a zvýraznění přímých předků. */
+/* Rodokmen: jen to, co nemá Rozrod – rozbalovací značky na okrajích karet. Zvýraznění přímé linie je společné v rozrod.css. */
 .rk .rr-k .st-card { overflow: hidden; }
-/* Přímí předci výchozí osoby. Jen barva pozadí: proužek rodu, šrafování nejistých a čárkování vazeb zůstávají. */
-.rk { --rk-predek: #f3e6cb; --rk-linie: #a57a2c; }
-.rk .st-card.je-predek { background-color: var(--rk-predek); }
-.rk .rr-dite.je-linie { stroke: var(--rk-linie); stroke-width: 2.25; }
-.rk .rr-svazek.je-linie { stroke: var(--rk-linie); stroke-width: 3; }
-.rk .rr-cary circle.je-linie { stroke: var(--rk-linie); }
-.rk .rr-cary circle.je-manzelstvi.je-linie { fill: var(--rk-linie); }
 .rk .rr-ovl { flex-wrap: wrap; }
 .rk .rr-ovl button:disabled { opacity: .5; cursor: default; border-color: var(--line); }
 .rk-zn { position: absolute; z-index: 2; transform: translate(-50%, -50%); min-width: 1.7rem; padding: .1rem .45rem; border: 1px solid var(--accent); border-radius: 999px;

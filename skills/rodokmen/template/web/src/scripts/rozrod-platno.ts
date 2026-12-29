@@ -1,14 +1,16 @@
 // Rozrod, 4. část: vykreslení a pracovní plocha (posun tažením, přiblížení kolečkem, prsty i tlačítky).
 // Kartu kreslí tatáž funkce jako ve Vývodu (předává ji strom.astro), tady se jen umisťuje.
 import { sestavRozrod, projdi, nazevGenerace, popisSvazku, rodiceOsoby } from '../lib/rozrod.js';
+import { obarviSpojnice, zvyrazneni } from '../lib/linie.js';
 import { rozloz } from '../lib/rozrod-rozlozeni.js';
 
 type Karta = (id: string, opts: { cls?: string; label?: string }) => string;
 const MIN = 0.15, MAX = 2, OKRAJ = 20;
 const CITELNE = 0.85;   // pod toto měřítko se strom sám od sebe nezmenší, texty by byly nečitelné
 
-export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLElement; card: Karta; esc: (v: unknown) => string }) {
+export function rozrodPlatno({ graf, view, card, esc, referencni }: { graf: any; view: HTMLElement; card: Karta; esc: (v: unknown) => string; referencni: string }) {
   let okno: HTMLElement | null = null, platno: HTMLElement, osa: HTMLElement;
+  let Z: any = null;   // zvýrazněná linie od vybrané osoby k referenční
   let R: any = null, t = { x: 0, y: 0, k: 1 }, sirkaKarty = 0, ohnisko = '', rucne = false;   // rucne = uživatel už s plátnem pohnul
   const px = (jmeno: string) => {
     const v = getComputedStyle(view.parentElement!).getPropertyValue(jmeno).trim();
@@ -23,12 +25,12 @@ export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLE
     const label = [potomek ? k.uzel.vztah : k.svazek.vztah, nejista && 'nejistá vazba', o.nejista && 'pravděpodobná osoba'].filter(Boolean).join(' · ');
     const pod = potomek && k.uzel.odkaz ? popisek('', k.x, k.y + R.rozmery.h, 'už je zobrazen/a jinde ve stromu')
       : potomek && k.uzel.dal ? popisek('rr-dal', k.x, k.y + R.rozmery.h, `⋯ další děti: ${k.uzel.dal}`) : '';
-    return `<div class="rr-k" style="left:${k.x}px;top:${k.y}px">${card(k.id, { label, cls: o.nejista ? 'is-prob' : '' })}</div>${pod}`;
+    return `<div class="rr-k" style="left:${k.x}px;top:${k.y}px">${card(k.id, { label, cls: [o.nejista && 'is-prob', Z.lide.has(k.id) && 'je-primy'].filter(Boolean).join(' ') })}</div>${pod}`;
   };
   const cara = (s: any) => {
     const d = s.body.map(([x, y]: number[], i: number) => `${i ? 'L' : 'M'}${x},${y}`).join('');
     const cls = s.nejiste ? 'je-nejista' : s.druh === 'svazek' ? `je-${s.typ ?? 'neuveden'}` : '';
-    return `<path class="${s.druh === 'svazek' ? 'rr-svazek' : 'rr-dite'} ${cls}" data-svazek="${esc(s.svazek)}"${s.dite ? ` data-dite="${esc(s.dite)}"` : ''} d="${d}"/>`;
+    return `<path class="${s.druh === 'svazek' ? 'rr-svazek' : 'rr-dite'} ${cls}${s.linie ? ' je-linie' : ''}" data-svazek="${esc(s.svazek)}"${s.dite ? ` data-dite="${esc(s.dite)}"` : ''} d="${d}"/>`;
   };
   const LEGENDA: [string, string][] = [['je-manzelstvi', 'manželství'], ['je-partnerstvi', 'partnerství bez sňatku'], ['je-neuveden', 'druh svazku neuveden'], ['je-nejista', 'nejistá vazba']];
 
@@ -130,6 +132,7 @@ export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLE
   /* ---------- vykreslení ---------- */
   function vykresli(id: string) {
     ohnisko = id;
+    Z = zvyrazneni(graf, id, referencni);
     const strom = sestavRozrod(graf, id);
     sirkaKarty = px('--st-card-width');
     const mobil = matchMedia('(max-width: 760px)').matches;
@@ -150,15 +153,15 @@ export function rozrodPlatno({ graf, view, card, esc }: { graf: any; view: HTMLE
       </div>
       <div class="rr-okno" role="group" aria-label="Rozrod – plátno se posouvá tažením a přibližuje kolečkem">
         <div class="rr-platno" style="width:${R.sirka}px;height:${R.vyska}px">
-          <svg class="rr-cary" width="${R.sirka}" height="${R.vyska}" aria-hidden="true">${R.spojnice.map(cara).join('')}${R.uzly.map((u: any) =>
-            `<circle class="${u.nejiste ? 'je-nejista' : `je-${u.typ ?? 'neuveden'}`}" cx="${u.x}" cy="${u.y}" r="${u.poradi ? 9 : 4.5}"/>${u.poradi ? `<text x="${u.x}" y="${u.y}" class="${u.typ === 'manzelstvi' && !u.nejiste ? 'na-plnem' : ''}">${u.poradi}</text>` : ''}`).join('')}</svg>
+          <svg class="rr-cary" width="${R.sirka}" height="${R.vyska}" aria-hidden="true">${obarviSpojnice(R, graf, Z).map(cara).join('')}${R.uzly.map((u: any) =>
+            `<circle class="${u.nejiste ? 'je-nejista' : `je-${u.typ ?? 'neuveden'}`}${Z.svazky.has(u.svazek) ? ' je-linie' : ''}" cx="${u.x}" cy="${u.y}" r="${u.poradi ? 9 : 4.5}"/>${u.poradi ? `<text x="${u.x}" y="${u.y}" class="${u.typ === 'manzelstvi' && !u.nejiste ? 'na-plnem' : ''}">${u.poradi}</text>` : ''}`).join('')}</svg>
           ${R.karty.map(kartaNa).join('')}
           ${R.popisky.map((p: any) => popisek('rr-sv', p.x, p.y, (p.poradi ? `<b class="rr-cislo">${p.poradi}</b>` : '') + esc(popisSvazku(p.svazek.svazek) + (p.svazek.odkaz ? ' · zakresleno i u druhého z partnerů' : '')))).join('')}
           ${potomku ? '' : popisek('rr-nic', R.karty[0].x, R.vyska - 30, 'Nejsou evidováni potomci')}
         </div>
         <div class="rr-osa">${R.generace.map((g: any) => `<span><b>${g.gen}.</b> <em>${nazevGenerace(g.gen)}</em></span>`).join('')}</div>
       </div>
-      <p class="rr-leg">${LEGENDA.map(([c, n]) => `<span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek ${c}" d="M1,4H33"/></svg>${n}</span>`).join('')}<span><i class="st-card is-prob"></i>pravděpodobná osoba</span></p>
+      <p class="rr-leg">${LEGENDA.map(([c, n]) => `<span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek ${c}" d="M1,4H33"/></svg>${n}</span>`).join('')}<span><i class="st-card is-prob"></i>pravděpodobná osoba</span>${Z.potomci.size ? `<span><i class="st-card je-primy"></i>přímý potomek v linii (${esc(graf.osoby[referencni].n.split(' ')[0])})</span><span><svg width="34" height="8" aria-hidden="true"><path class="rr-svazek je-manzelstvi je-linie" d="M1,4H33"/></svg>spojnice přímé linie</span>` : ''}</p>
       ${mimo.length ? `<details class="rr-mimo"><summary>Příbuzní z poznámek, které nejde bezpečně zařadit do rozrodu (${mimo.length})</summary><ul>${mimo.map((n: any) =>
         `<li><strong>${esc(n.n)}</strong> <span class="muted">– ${esc(n.duvod)}</span>${n.t ? `<br><span class="small">${esc(n.t)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
     </div>`;
