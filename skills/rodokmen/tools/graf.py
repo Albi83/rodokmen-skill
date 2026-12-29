@@ -267,12 +267,14 @@ def zkontroluj(g, ns, zapisy=None, letos=None):
     if len(ukoly) != len(g.get("ukoly", [])):
         err.append("graf: dva úkoly mají stejné id")
     for i, z in list(O.items()) + list(S.items()):
+        # předek i sňatek dvou předků mají hlavní údaj v osoby.py, graf k nim vede jen další možnosti
+        v_osoby = z.get("odkazy", {}).get("P") is not None or z.get("partneri") and all(O.get(p, {}).get("odkazy", {}).get("P") is not None for p in z["partneri"])
         for co in JEDNOU:
             h = [u for u in z.get("udaje", []) if u["co"] == co and u.get("hlavni")]
             m = {u.get("datum", "") for u in moznosti(z, co)} - {""}
             if len(h) > 1:
                 err.append(f"graf: {i} má dva hlavní údaje „{co}“")
-            if len(m) > 1 and not h and z.get("odkazy", {}).get("P") is None and not any(i in u.get("kde", []) and u.get("stav") == "otevreno" for u in g.get("ukoly", [])):
+            if len(m) > 1 and not h and not v_osoby and not any(i in u.get("kde", []) and u.get("stav") == "otevreno" for u in g.get("ukoly", [])):
                 warn.append(f"graf: {i} má víc možností „{co}“ ({', '.join(sorted(m))}), žádná není hlavní a chybí k tomu úkol")
         for u in z.get("udaje", []):
             if u.get("jistota") not in JISTOTY:

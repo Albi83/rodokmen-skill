@@ -8,6 +8,9 @@
 **Opravy**
 - Soukromí: veřejný web nedostane údaje žijících ani lidí, u kterých nevíme, zda žijí, už do dat (dřív je jen nevykresloval);
   nedávno zemřelí mají jen jméno a roky. Místní web je beze změny.
+- Soukromí ve volných textech: narození lidí, kteří mohou žít, se vynechá samo; `web.json` → `soukromi.nahradit` a `vynechat`.
+- `graf_import.py` přenáší i u přímých předků všechny události (povolání, sčítání, poznámky) a citace zdrojů; odlišné údaje vede
+  jako alternativní.
 - `ged_export.py` používá stejné lhůty jako web (110 let od narození, dřív 100).
 
 ## 0.13.2 – 26. 12. 2026

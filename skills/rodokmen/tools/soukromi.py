@@ -13,6 +13,9 @@ Stav života:  zije     – výslovně potvrzeno
 Nastavení ve web.json (nepovinné): "soukromi": {"narozeni_let": 110, "umrti_let": 30, "povolit": [8, "O0012"]}
 – povolit = osoby (číslo v osoby.py nebo ID v graf.json), u kterých rodina se zveřejněním souhlasila; žijící osoby
   kromě přímých předků zůstávají skryté i tak.
+– "nahradit": {"Petra a Evy": "obou dětí"} = přesný text → náhrada jen ve veřejných datech; na místa, která stroj nepozná
+  (samotná křestní jména žijících).
+– "vynechat": ["denik.md", "dotazy.md"] = pracovní texty, které se na veřejný web nedají vůbec.
 """
 import datetime, re, unicodedata
 
@@ -27,7 +30,7 @@ ROK = re.compile(r"\b(1[4-9]\d\d|20\d\d)\b")
 def nastaveni(cfg):
     s = (cfg or {}).get("soukromi") or {}
     return dict(narozeni=int(s.get("narozeni_let", NAROZENI_LET)), umrti=int(s.get("umrti_let", UMRTI_LET)),
-                povolit=set(map(str, s.get("povolit", []))))
+                povolit=set(map(str, s.get("povolit", []))), nahradit=dict(s.get("nahradit") or {}), vynechat=set(s.get("vynechat") or []))
 
 
 def roky(y="", f=()):
@@ -165,6 +168,47 @@ def redaktor(skryti, verejni, letos=None, narozeni=NAROZENI_LET):
 
 
 NAR_MLADY = re.compile(r"(?:(?<!\*)\*(?!\*)|\bnar\.|[Nn]arozen\w*)\s*(?:v roce |asi |kolem )?(?:\d{1,2}\.\s*){0,2}(19\d\d|20\d\d)")
+
+
+DATUM = re.compile(r"(?:(\d{1,2})\.\s*(\d{1,2})\.\s*)?((?:19|20)\d\d)$")
+SKRYTE_NAROZENI = "narození neuvedeno"
+
+
+def hlidac_narozeni(osoby, letos=None, n=None):
+    """Funkce, která v textu skryje narození každého, kdo může žít. osoby = [(jméno, narození „1. 2. 1920“ nebo „1920“, úroveň)].
+    Datum zůstane jen u člověka, o kterém víme, že zemřel: shoduje se celé datum, nebo rok a křestní jméno těsně před ním.
+    Omezeným osobám zbude rok. Kdo v datech není, může žít – datum se vynechá."""
+    n, letos = n or nastaveni({}), letos or datetime.date.today().year
+    dny, leta = {}, {}
+    for jm, nar, u in osoby:
+        m = DATUM.search(str(nar or "").strip())
+        if m:
+            if m[1]:
+                dny.setdefault((int(m[1]), int(m[2]), m[3]), []).append(u)
+            w = re.findall(r"[a-z]+", norm(jm))
+            if w:
+                leta.setdefault(m[3], []).append((w[0][:max(3, len(w[0]) - 2)], u))
+
+    def uprav(text):
+        if not isinstance(text, str):
+            return text
+
+        def nahrada(m):
+            if letos - int(m.group(1)) > n["narozeni"] or re.match(r"\s*(?:[^.;|]{0,60}†|[–-])", text[m.end():m.end() + 70]):
+                return m.group()
+            d = DATUM.search(m.group())
+            if d[1]:
+                u = dny.get((int(d[1]), int(d[2]), d[3]), [])
+            else:
+                pred = re.findall(r"[a-z]+", norm(text[max(0, m.start() - 60):m.start()]))
+                u = [x for k, x in leta.get(d[3], []) if any(w.startswith(k) for w in pred)]
+            if not u or "skryt" in u:
+                uprav.skryto.append(text[max(0, m.start() - 45):m.end()].replace("\n", " "))
+                return SKRYTE_NAROZENI if text[:m.start()].endswith("(") else f"({SKRYTE_NAROZENI})"
+            return m.group()[:d.start()] + d[3] if "omezeny" in u and d[1] else m.group()
+        return NAR_MLADY.sub(nahrada, text)
+    uprav.skryto = []
+    return uprav
 
 
 def podezrele(text, letos=None, n=None):

@@ -432,6 +432,14 @@ class Export:
         self.svazky = jload("svazky.json", {})
         self.prepisy = jload("prepisy.json", {})
         self.docs = jload("dokumenty.json", [])
+        self.side_uroven = {}   # společný graf ví o životě příbuzného víc než text poznámky (nepovinný)
+        g = jload("graf.json", None)
+        if g:
+            import graf
+            od = graf.odhady(g, self.P)
+            for i, o in g["osoby"].items():
+                for s in o.get("odkazy", {}).get("side", []):
+                    self.side_uroven[tuple(s)] = graf.uroven(i, o, self.P, odhad=od.get(i))
         P, SAME = self.P, self.SAME
         for a, c in list(SAME.items()):
             if c not in P or placeholder(P[c]):
@@ -774,7 +782,8 @@ class Export:
         for s in self.SIDE:
             if self.canon(s.get("k")) != k:
                 continue
-            if not self.living and side_protected(s.get("n", ""), self.now):
+            u = self.side_uroven.get((s.get("k"), s.get("n")))
+            if not self.living and (u != "plny" if u else side_protected(s.get("n", ""), self.now)):
                 self.stats["side_skipped"] += 1
                 continue
             L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + s["t"] if s.get("t") else ""))

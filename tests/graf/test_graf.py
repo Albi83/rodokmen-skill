@@ -203,6 +203,23 @@ try:
     ok("kontrola: bez chyb a upozornění", not e and not w, e + w)
     text = json.dumps(g, ensure_ascii=False)
     ok("import podruhé dá totéž", json.dumps(gi.vyrob(X, copy.deepcopy(POKYNY), ns, json.loads(text), "2026-02-02"), ensure_ascii=False) == text)
+    # --- u předka se ze stromu nesmí nic ztratit ---
+    pridano = "1 DEAT\n2 DATE ABT 1961\n2 SOUR @S1@\n3 PAGE list 5\n1 OCCU kovář\n2 DATE ABT 1930\n2 PLAC Dolany\n1 OCCU rolník\n1 CENS dům 5\n2 DATE 2 JAN 1921\n2 AGE 20\n1 NOTE Poznámka ze stromu\n1 CHR\n2 DATE 9 AUG 1900\n"
+    s2 = STROM.replace("1 FAMC @F1@\n1 FAMS @F2@\n0 @I2@", pridano + "1 FAMC @F1@\n1 FAMS @F2@\n0 @I2@", 1).replace("0 TRLR", "0 @S1@ SOUR\n1 TITL Stará kniha\n0 TRLR")
+    s2 = s2.replace("1 MARR\n2 DATE BET 1930 AND 1932", "1 EVEN\n2 TYPE Marriage\n2 DATE 1931")
+    ged2 = os.path.join(tmp, "strom2.ged")
+    with open(ged2, "w", encoding="utf-8") as f:
+        f.write(s2)
+    gp = gi.vyrob(gi.cti_ged(ged2), copy.deepcopy(POKYNY), ns, graf.prazdny(), "2026-01-01")
+    jo = [(u["co"], u.get("datum"), u.get("text", ""), u["jistota"]) for u in gp["osoby"][graf.rejstrik(gp)[("P", 4)]]["udaje"]]
+    ok("předek: povolání, sčítání a poznámka ze stromu zůstaly", {("povolani", "asi 1930", "kovář", "pravdepodobne"), ("povolani", "", "rolník", "pravdepodobne"),
+       ("scitani", "2. 1. 1921", "dům 5", "pravdepodobne"), ("krest", "9. 8. 1900", "", "pravdepodobne"), ("poznamka", "", "Poznámka ze stromu", "pravdepodobne")} <= set(jo), jo)
+    um = next(u for u in gp["osoby"][graf.rejstrik(gp)[("P", 4)]]["udaje"] if u["co"] == "umrti")
+    ok("předek: odporující přibližné úmrtí zůstalo jako vyvrácené i s citací zdroje", (um["datum"], um["jistota"], um["zdroje"][0]["citace"]) == ("asi 1961", "vyvraceno", [dict(nazev="Stará kniha", kde="list 5")]), um)
+    ok("předek: „po 3. 3. 1861“ a „asi 1866“ jsou dvě možnosti, stejný údaj se neopakuje", [gi.u_predka(dict(datum=d, presnost=p, misto=m), f, True) for d, p, m, f in (
+        ("asi 1866", "asi", "", ["† po 3. 3. 1861"]), ("1861", "rok", "", ["† 3. 3. 1861 Lhota"]), ("3. 3. 1861", "den", "Lhota 5", ["† 3. 3. 1861 Lhota"]),
+        ("3. 3. 1861", "den", "Dolany", ["† 3. 3. 1861 Lhota"]), ("", "neznamo", "", []))] == ["nejiste", None, None, "pravdepodobne", "pravdepodobne"])
+    ok("sňatek zapsaný jako obecná událost zůstal sňatkem", any(u["co"] == "snatek" and u.get("datum") == "1931" for z in gp["svazky"].values() for u in z["udaje"]))
 
     # --- stabilita po opravách a po novém exportu stromu ---
     prec = {f"I{k}": f"I{k + 70}" for k in range(1, 9)} | {f"F{k}": f"F{5 - k}" for k in range(1, 5)}
@@ -264,6 +281,11 @@ try:
     ok("jména v různých pádech, spojky a dávní jmenovci", (up("Karla Čížka 1990"), up("synové František a Jan 1990"), up("Karel Čížek 1702"), up("Karel Čížek", 1700), up("s Karlem Čížkem"), up("Jan Horna 1990"), sporne, soukromi.redaktor(["Marek Malý"], [], LETOS)[0]("Marie Malá a Marka Malého 1990")) ==
        ("(žijící osoba) 1990", "synové František a Jan 1990", "Karel Čížek 1702", "Karel Čížek", "s (žijící osoba)", "Jan Horna 1990", ["Jan Horna"], "Marie Malá a (žijící osoba) 1990"),
        [up("Karla Čížka 1990"), up("synové František a Jan 1990"), up("s Karlem Čížkem"), sporne])
+    hl = soukromi.hlidac_narozeni([("Adam Vzor", "3. 3. 1930", "plny"), ("Emil Vzor", "4. 4. 1940", "omezeny"), ("Hana Vzorová", "5. 5. 1944", "skryt"), ("Emil Vzor", "1950", "plny"),
+                                   ("Hana Malá", "3. 3. 1930", "plny"), ("Iva Malá", "6. 6. 1951", "plny"), ("Ota Malý", "6. 6. 1951", "skryt")], LETOS)
+    vs = ["Adam * 3. 3. 1930", "Emil * 4. 4. 1940", "Hana (* 5. 5. 1944)", "syn Petr, narozen 7. 7. 1985", "Emila (* 1950)", "Petra (* 1950)", "Iva * 6. 6. 1951", "Jan * 1. 1. 1890", "Eva * 1960, † 1961"]
+    ok("narození v textu: zůstane jen doloženě zemřelým", [hl(x) for x in vs] == ["Adam * 3. 3. 1930", "Emil * 1940", "Hana (narození neuvedeno)", "syn Petr, (narození neuvedeno)", "Emila (* 1950)",
+       "Petra (narození neuvedeno)", "Iva (narození neuvedeno)", "Jan * 1. 1. 1890", "Eva * 1960, † 1961"], [hl(x) for x in vs])
     ok("roky z různých zápisů", [soukromi.roky(y) for y in ("* 1950–1955", "† 1930", "1850 - 1910", "1840 – po 1870")] ==
        [(1950, None, False), (None, 1930, True), (1850, 1910, True), (1840, None, False)], [soukromi.roky(y) for y in ("* 1950–1955", "† 1930", "1850 - 1910", "1840 – po 1870")])
 
@@ -295,8 +317,17 @@ try:
         img = set(os.listdir(os.path.join(proj, "web", "public", "img")))
         ok("obrázek žijící osoby z public/ zmizel, ostatní zůstaly", "foto_karel.jpg" not in img and "list_hana.jpg" not in img and {"foto_josef.jpg", "krest_adam.jpg"} <= img, img)
         ok("deník: jméno i v jiném pádu nahrazeno, jmenovkyně z roku 1702 zůstala", "Haně Vzorové" not in gv and "Hana Vzorová, čtvrtlánice" in gv, gv[-900:])
-        ok("export upozorní na narození možných žijících v textu", "místa v textech" in vypis.replace("míst v", "místa v") and "1950" in vypis, vypis)
+        ok("narození možného žijícího v textu se samo skryje", "narození neuvedeno" in gv and "1950" not in gv and "vynecháno" in vypis, vypis + gv[-900:])
         ok("statistika předků stejná ve veřejné i místní verzi", ver["stats"] == bez["stats"])
+    nast = dict(nazev="Zkouška", prihlaseni=dict(odpoved="zkouska", otazka="?"), zijici_lokalne=True, soukromi=dict(vynechat=["denik.md"], nahradit={"Zkouška": "Rodina"}))
+    zapis_json = lambda d: open(os.path.join(data, "web.json"), "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False))
+    zapis_json(nast)
+    ver3, vypis, _ = web("--nasazeni")
+    ok("veřejná data: vynechaný deník je prázdný, náhrada provedená, nastavení ochrany v datech není", ver3 is not None and ver3["config"]["nazev"] == "Rodina"
+       and "soukromi" not in ver3["config"] and not open(os.path.join(proj, "web", "src", "generated", "denik.md"), encoding="utf-8").read(), vypis)
+    m3, vypis, _ = web()
+    ok("místní web: deník i název zůstaly", m3 is not None and m3["config"]["nazev"] == "Zkouška" and open(os.path.join(proj, "web", "src", "generated", "denik.md"), encoding="utf-8").read(), vypis)
+    zapis_json({k: v for k, v in nast.items() if k != "soukromi"})
     os.remove(os.path.join(data, "graf.json"))
     ver2, vypis, _ = web("--nasazeni")
     ok("bez grafu se žijící ze SIDE skryjí také", ver2 is not None and "Hana Vzorov" not in json.dumps(ver2, ensure_ascii=False), vypis)
@@ -308,6 +339,17 @@ try:
     graf.uloz(g, os.path.join(data, "graf.json"))
     k1 = kontrola()
     ok("kontrola.py graf přečte, neznámý stav není chyba", k1.returncode == 0 and "nevíme" in k1.stdout, k1.stdout + k1.stderr)
+    def gedcom():
+        subprocess.run([sys.executable, "-I", "-X", "utf8", os.path.join(proj, "tools", "ged_export.py"), "--bez-obrazku", "--prepsat"], capture_output=True)
+        with open(os.path.join(proj, "pracovni", "rodokmen.ged"), encoding="utf-8-sig") as h:
+            return h.read()
+    t1 = gedcom()
+    nedavny = json.loads(text)
+    for u in nedavny["osoby"][a_]["udaje"]:
+        if u["co"] in ("umrti", "pohreb"):
+            u["datum"] = "2020"
+    graf.uloz(nedavny, os.path.join(data, "graf.json"))
+    ok("GEDCOM: o příbuzném z poznámek rozhoduje stav života z grafu", "Adam Vzor" in t1 and "Hana Vzorov" not in t1 and "Adam Vzor" not in gedcom(), t1[-1500:])
     spatny = json.loads(text)
     spatny["osoby"][a_]["udaje"][0]["zdroje"] = []
     graf.uloz(spatny, os.path.join(data, "graf.json"))

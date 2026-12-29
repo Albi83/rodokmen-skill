@@ -19,7 +19,7 @@ import graf  # noqa: E402
 
 MES = dict(JAN=1, FEB=2, MAR=3, APR=4, MAY=5, JUN=6, JUL=7, AUG=8, SEP=9, OCT=10, NOV=11, DEC=12)
 UDALOSTI = dict(BIRT="narozeni", CHR="krest", BAPM="krest", DEAT="umrti", BURI="pohreb", OCCU="povolani", RESI="bydliste", EDUC="vzdelani",
-                EMIG="vystehovani", IMMI="pristehovani", NATU="obcanstvi", CONF="birmovani", GRAD="vzdelani", RELI="vira", TITL="titul", CREM="pohreb",
+                EMIG="vystehovani", IMMI="pristehovani", NATU="obcanstvi", NATI="narodnost", CONF="birmovani", GRAD="vzdelani", RELI="vira", TITL="titul", CREM="pohreb",
                 CENS="scitani", RETI="duchod", PROB="pozustalost", WILL="pozustalost", EVEN="udalost", NOTE="poznamka")
 
 
@@ -115,14 +115,31 @@ def pridej(z, u):
     return u
 
 
-def ze_stromu(u, tagy, zdroj):
+def citace(u, zdroje):
+    """Citace zdrojů u záznamu stromu: [{„nazev“, „misto“}]. Bez nich by se ztratilo, odkud údaj ve stromu je."""
+    out = []
+    for q in deti(u, "SOUR"):
+        c = dict(nazev=zdroje.get(q["v"].strip("@ "), "" if q["v"].startswith("@") else cisty(q["v"])), kde=cisty(prvni(q, "PAGE")))
+        c = {k: v for k, v in c.items() if v}
+        if c and c not in out:
+            out.append(c)
+    return out
+
+
+def ze_stromu(u, tagy, zdroj, zdroje=None):
     out = []
     for d in u["d"]:
         if d["t"] not in tagy:
             continue
         co = tagy[d["t"]]
+        if co == "udalost":
+            typ = prvni(d, "TYPE")
+            if typ.startswith("MYHERITAGE:"):   # druh svazku se zpracuje jinde
+                continue
+            co = dict(Marriage="snatek", Divorce="rozvod").get(typ, co)
         dat, pr = datum(prvni(d, "DATE"))
-        x = dict(co=co, datum=dat, presnost=pr, jistota="pravdepodobne", zdroje=[dict(zdroj)], imp=True)
+        cit = citace(d, zdroje or {})
+        x = dict(co=co, datum=dat, presnost=pr, jistota="pravdepodobne", zdroje=[dict(zdroj, **(dict(citace=cit) if cit else {}))], imp=True)
         misto, pric = re.sub(r"\s+", " ", prvni(d, "PLAC")), prvni(d, "CAUS")
         text = cisty(d["v"]) if co not in graf.JEDNOU else ""
         typ = prvni(d, "TYPE")
@@ -134,13 +151,30 @@ def ze_stromu(u, tagy, zdroj):
             x["pricina"] = pric
         if text:
             x["text"] = text
-        pozn = cisty(prvni(d, "NOTE"))
-        if pozn:
-            x["poznamka"] = pozn
+        pozn = [cisty(q["v"]) for q in deti(d, "NOTE")]
+        adresa, vek = re.sub(r"\s+", " ", prvni(d, "ADDR")), prvni(d, "AGE")
+        pozn += ([f"adresa: {adresa}"] if adresa else []) + ([f"věk {vek}"] if vek else [])
+        if any(pozn):
+            x["poznamka"] = "\n".join(q for q in pozn if q)
         if co in ("bydliste", "udalost", "poznamka") and not (dat or misto or text):
             continue
         out.append(x)
     return out
+
+
+def u_predka(x, fakta, dolozeny):
+    """Jistota údaje ze stromu u předka, nebo None, když totéž už říká osoby.py. fakta = texty osoby.py k téže události."""
+    f, d = " ".join(fakta), x.get("datum", "")
+    prvni_slovo = re.split(r"[^a-z]+", graf.soukromi.norm(x.get("misto", "")).strip())[0]
+    nove_misto = bool(prvni_slovo) and prvni_slovo[:5] not in graf.soukromi.norm(f)
+    if not d or uvadi(f, d):
+        return "pravdepodobne" if nove_misto or not f else None
+    presne = re.search(r"(?:\b(po|před|asi|kolem|mezi)\s+)?\d{1,2}\. ?\d{1,2}\. ?\d{4}", f)
+    if not presne:
+        return "pravdepodobne"
+    if x["presnost"] != "den" and any(uvadi(f, r) for r in graf.soukromi.ROK.findall(d)):
+        return "pravdepodobne" if nove_misto else None   # osoby.py má totéž přesněji
+    return "vyvraceno" if dolozeny and not presne.group(1) else "nejiste"
 
 
 def jmeno_ged(u):
@@ -154,6 +188,7 @@ def vyrob(X, pok, ns, g, dnes=None):
     graf.sync(g, ns)
     O, S, r = g["osoby"], g["svazky"], graf.rejstrik(g)
     uid = lambda i: prvni(X[i], "_UID")
+    zdroje = {i: prvni(u, "TITL") for i, u in X.items() if u["t"] == "SOUR"}
     podle_uid = {uid(i): i for i, u in X.items() if u["t"] == "INDI" and uid(i)}
     puvodni_uid = pok.get("uid", {})
 
@@ -208,19 +243,20 @@ def vyrob(X, pok, ns, g, dnes=None):
         zdroj = dict(druh="strom", ged=i)
         if "Smart Match" in json.dumps(u, ensure_ascii=False):
             zdroj["smart_match"] = True
-        for x in ze_stromu(u, UDALOSTI, zdroj):
-            if not predek:
-                pridej(o, x)
-            elif x["co"] in graf.JEDNOU and x.get("datum"):   # u předka platí osoby.py; strom jen když říká něco jiného
-                zn = {"narozeni": "*", "umrti": "†"}.get(x["co"])
-                f = " ".join(q for q in ns["P"][o["odkazy"]["P"]].get("f", []) if isinstance(q, str) and q.startswith(zn)) if zn else ""
-                if uvadi(f, x["datum"]):
+        cit = citace(u, zdroje)
+        o.pop("zdroje_stromu", None)
+        if cit:
+            o["zdroje_stromu"] = cit
+        for x in ze_stromu(u, UDALOSTI, zdroj, zdroje):
+            if predek and x["co"] in graf.JEDNOU:   # u předka platí osoby.py; strom jen když říká něco jiného nebo navíc
+                p = ns["P"][o["odkazy"]["P"]]
+                # křest se neporovnává s datem narození ani pohřeb s datem úmrtí
+                zn = dict(narozeni=r"^\*.*?(?=pokřt|$)", krest=r"\b(?:pokřt|křest|křtěn).*", umrti=r"^†.*?(?=pohř|$)", pohreb=r"\bpohř.*", snatek="^×.*").get(x["co"], "(?!)")
+                fakta = [m.group() for q in p.get("f", []) if isinstance(q, str) and (m := re.search(zn, q))]
+                x["jistota"] = u_predka(x, fakta, p.get("st") == "doc")
+                if not x["jistota"]:
                     continue
-                if re.search(r"\d\. ?\d{1,2}\. ?\d{4}", f):
-                    if x["presnost"] != "den":
-                        continue   # osoby.py má přesnější datum
-                    x["jistota"] = "vyvraceno" if ns["P"][o["odkazy"]["P"]].get("st") == "doc" else "nejiste"
-                pridej(o, x)
+            pridej(o, x)
         po = [prvni(n, "_MARNM") for n in deti(u, "NAME") if prvni(n, "_MARNM")]
         if po and not predek:
             pridej(o, dict(co="jmeno_po_snatku", text=po[0], presnost="neznamo", jistota="pravdepodobne", zdroje=[zdroj], imp=True))
@@ -282,16 +318,16 @@ def vyrob(X, pok, ns, g, dnes=None):
             dite(s, i)
         z = S[s]
         zdroj = dict(druh="strom", ged=f)
-        for x in ze_stromu(u, dict(MARR="snatek", DIV="rozvod", ENGA="zasnuby"), zdroj):
+        for x in ze_stromu(u, dict(MARR="snatek", DIV="rozvod", ENGA="zasnuby", EVEN="udalost", NOTE="poznamka"), zdroj, zdroje):
             if x["co"] == "snatek" and set(p) <= predek_id:   # sňatek předků platí z osoby.py; strom jen když říká něco jiného
                 PP = [ns["P"][O[i]["odkazy"]["P"]] for i in p]
                 fakta = [q for a, b in ((PP[0], PP[-1]), (PP[-1], PP[0])) for q in a.get("f", []) if isinstance(q, str) and q.startswith("×")
                          and graf.soukromi.norm(b["n"].split()[-1])[:4] in graf.soukromi.norm(q)]
                 if fakta:
-                    if not x["datum"] or any(uvadi(q, x["datum"]) for q in fakta) or x["presnost"] != "den":
+                    x["jistota"] = u_predka(x, fakta, all(q.get("st") == "doc" for q in PP))
+                    if not x["jistota"]:
                         continue
-                    x["jistota"] = "vyvraceno" if all(q.get("st") == "doc" for q in PP) else "nejiste"
-                    z["nerozhodnuto"] = ["snatek"]
+                    z["nerozhodnuto"] = ["snatek"]   # hlavní údaj je v osoby.py, tady jen další možnost
             pridej(z, x)
         if deti(u, "MARR") or deti(u, "DIV"):
             z["typ"] = "manzelstvi"

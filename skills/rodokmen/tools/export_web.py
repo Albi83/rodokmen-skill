@@ -369,8 +369,35 @@ def ochrana(site, ns, cfg, slugs, g):
             (skryti if u == "skryt" else verejni).append(o.get("jmeno", ""))
     for s, u in side.items():
         (skryti if u == "skryt" else verejni).append(s[1])
+    # narození ve volném textu: kdo z nich prokazatelně nežije
+    zive = {k: soukromi.predek(k, P[k], n, odhad=odhad[k]) for k in nar}
+    narozeni = [(P[k]["n"], next((re.sub(r"^\*\s*", "", d) for x in P[k].get("f", []) if isinstance(x, str) and x[:1] == "*"
+                                  for d in re.findall(r"^\*\s*(?:\d{1,2}\.\s*\d{1,2}\.\s*)?\d{4}", x)), nar[k]), zive[k]) for k in nar]
+    for x in SIDE:
+        if (x.get("k"), x["n"]) in side:
+            d = re.search(r"(?:\*|[Nn]arozen\w*)\s*((?:\d{1,2}\.\s*){2}\d{4})", str(x.get("t", ""))[:160]) or re.search(r"(\d{4})", x["n"])
+            narozeni.append((x["n"], d and d.group(1), side[x["k"], x["n"]]))
+    for i, o in (g or {}).get("osoby", {}).items():
+        narozeni += [(o.get("jmeno", ""), u.get("datum"), graf.uroven(i, o, P, n, odhad=od.get(i))) for u in o.get("udaje", [])
+                     if u["co"] == "narozeni" and u.get("jistota") != "vyvraceno" and o["odkazy"].get("P") is None]
+    hlidac = soukromi.hlidac_narozeni(narozeni, n=n)
     zakazane = soukromi.ocisti_site(site, urovne, side)
-    uprav, sporne = soukromi.redaktor(skryti, verejni)
+    jmena, sporne = soukromi.redaktor(skryti, verejni)
+    # deník a dotazy jsou pracovní zápisky: tam se skrývají i jména žijících přímých předků
+    zijici_predci = [P[k]["n"] for k in nar if zive[k] == "skryt"]
+    pracovni, _ = soukromi.redaktor(skryti + zijici_predci, [j for j in verejni if j not in zijici_predci] + [P[k]["n"] for k in nar if zive[k] != "skryt"])
+
+    def bez_narozeni(t):
+        """Jen narození a ruční náhrady – pro staré archivní zápisy, kde jména patří tehdejším lidem."""
+        for a, b in n["nahradit"].items():
+            t = t.replace(a, b) if isinstance(t, str) else t
+        return hlidac(t)
+
+    def uprav(t, rok=None):
+        return jmena(bez_narozeni(t), rok)
+    uprav.ponechano, uprav.skryto, uprav.bez_narozeni = jmena.ponechano, hlidac.skryto, bez_narozeni
+    uprav.jmena = jmena
+    uprav.pracovni = lambda t: pracovni(bez_narozeni(t))
     print(f"Soukromí: skryto {sum(u == 'skryt' for u in list(urovne.values()) + list(side.values()))} osob a zápisů, omezeno "
           f"{sum(u == 'omezeny' for u in list(urovne.values()) + list(side.values()))}, vynecháno {len(zakazane)} obrázků.")
     if sporne:
@@ -382,6 +409,8 @@ def ochrana(site, ns, cfg, slugs, g):
 def zprava_soukromi(uprav, site, gen_dir):
     """Co z veřejných textů musí před nasazením přečíst člověk: stroj pozná jen celá jména, ne „syn Petr (* 1985)“."""
     import soukromi
+    if uprav.skryto:
+        print(f"Soukromí: ve volných textech vynecháno {len(uprav.skryto)} narození lidí, kteří mohou žít.")
     if uprav.ponechano:
         print("Soukromí: jména žijících nechávám u dávných jmenovců: " + ", ".join(sorted(set(uprav.ponechano))[:12]))
     texty = {f: open(os.path.join(gen_dir, f), encoding="utf-8").read() for f in sorted(os.listdir(gen_dir)) if f.endswith(".md")}
@@ -389,7 +418,8 @@ def zprava_soukromi(uprav, site, gen_dir):
         if not p.get("living"):
             texty["osoba " + p["name"]] = "\n".join([p["note"], *map(str, p["facts"]), *(s["text"] for s in p["side"])])
     texty.update({"zápis " + r["key"]: r["summary"] for r in site["records"]})
-    nal = [(f, x) for f, t in texty.items() for x in soukromi.podezrele(t, n=uprav.nastaveni)]
+    # pojistka: narození, které by opravou ještě jednou neprošlo, uteklo skrývání (co zbylo jinak, patří doloženě zemřelým)
+    nal = [(f, x) for f, t in texty.items() if uprav.bez_narozeni(t) != t for x in soukromi.podezrele(t, n=uprav.nastaveni)]
     if nal:
         print(f"POZOR soukromí: {len(nal)} míst v textech uvádí narození člověka, který může žít. Před zveřejněním je projdi:")
         for f, x in nal[:25]:
@@ -560,7 +590,7 @@ def main():
                   for h in ns["HYPOTEZY"] if isinstance(h, dict)]   # jiný zápis hlásí kontrola.py
 
     has_story = os.path.exists(os.path.join(DATA, "pribeh.md"))
-    public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
+    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "soukromi")}
     public_cfg["maPribeh"] = has_story
     public_cfg["zijici"] = zijici
     public_cfg.pop("zijici_lokalne", None)
@@ -583,18 +613,26 @@ def main():
                                      for k, v in site["rodiny"].get("osoby", {}).items()}, svazky=site["rodiny"].get("svazky", []))
     zakazane, uprav = (set(), lambda t: t) if zijici else ochrana(site, ns, cfg, slugs, g)
     if not zijici:
+        # narození ve volných textech; roky a fakta osob už ochrana upravila podle osoby, rodiny podle grafu
+        rodiny = site.pop("rodiny", None)
+        site = soukromi.projdi(site, uprav.bez_narozeni, vynech=NEUPRAVOVAT + ("y", "years", "facts", "core"))
+        if rodiny is not None:
+            site["rodiny"] = rodiny
+        people = site["people"]
         # u osoby se počítá s její dobou; archivní zápisy starší 100 let jsou veřejné a jména v nich patří tehdejším lidem
-        lide = {s: soukromi.projdi(p, lambda t, r=soukromi.roky(p["y"], p["facts"])[0]: uprav(t, r), vynech=NEUPRAVOVAT) for s, p in people.items()}
+        lide = {s: soukromi.projdi(p, lambda t, r=soukromi.roky(p["y"], p["facts"])[0]: uprav.jmena(t, r), vynech=NEUPRAVOVAT) for s, p in people.items()}
         stare = lambda z: (y := soukromi.ROK.findall(str(z["date"]))) and int(y[-1]) <= datetime.date.today().year - 100
-        zapisy = [z if stare(z) else soukromi.projdi(z, uprav, vynech=NEUPRAVOVAT) for z in site["records"]]
-        site = {**soukromi.projdi({k: v for k, v in site.items() if k not in ("people", "records")}, uprav, vynech=NEUPRAVOVAT), "people": lide, "records": zapisy}
+        zapisy = [z if stare(z) else soukromi.projdi(z, uprav.jmena, vynech=NEUPRAVOVAT) for z in site["records"]]
+        site = {**soukromi.projdi({k: v for k, v in site.items() if k not in ("people", "records")}, uprav.jmena, vynech=NEUPRAVOVAT), "people": lide, "records": zapisy}
         records = site["records"]
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(site, ensure_ascii=False, indent=1))
     gen_dir = os.path.join(WEB, "src", "generated")
     for src, dst in (("archivni_dotazy.md", "dotazy.md"), ("research_log.md", "denik.md"), ("zajimavosti.md", "zajimavosti.md")):
         path = os.path.join(DATA, src)
         text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
-        write(os.path.join(gen_dir, dst), uprav(strip_comments(re.sub(r"^# .*\n", "", text, count=1))))
+        if not zijici and dst in uprav.nastaveni["vynechat"]:
+            text = ""
+        write(os.path.join(gen_dir, dst), (uprav if zijici or dst == "zajimavosti.md" else uprav.pracovni)(strip_comments(re.sub(r"^# .*\n", "", text, count=1))))
     story = os.path.join(DATA, "pribeh.md")
     write(os.path.join(gen_dir, "pribeh.md"), uprav(strip_comments(open(story, encoding="utf-8-sig").read())) if has_story else "---\ntitle: Příběh\nlead: ''\n---\n")
 
