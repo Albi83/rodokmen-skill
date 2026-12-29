@@ -28,6 +28,8 @@ jobs:
             skills/rodokmen/tools/kniha_podklady.py \
             skills/rodokmen/tools/stara_mapa.py \
             skills/rodokmen/tools/novy_projekt.py
+      - name: Family tree page tests (synthetic family)
+        run: node --test tests/web/rozrod.test.mjs tests/web/rodokmen.test.mjs
       - name: Shared person graph and privacy tests (synthetic family)
         run: python -I -X utf8 tests/graf/test_graf.py
       - name: Blind reading preparation tests

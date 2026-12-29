@@ -1,6 +1,14 @@
-## Připravuje se
+## 0.14.0 – 29. 12. 2026
+
+Stránka Strom má tři pohledy na jednu osobu a skill umí volitelný společný graf příbuzných. `osoby.py` ani `SIDE` se nemění;
+aktualizaci projektu Claude nabídne sám.
 
 **Nové**
+- Strom, **Rozrod**: všichni známí potomci po mužské i ženské linii v pěti generacích, víc partnerů, druh a stav svazku, nejisté vazby.
+  Příbuzné mimo přímou linii doplní volitelný soubor `data/rodiny.json` (#6).
+- Strom, **Rodokmen**: rodina kolem vybrané osoby. Značky ▲ ◀▶ ▼ otevírají další větve, přímí předci jsou zvýraznění,
+  „Sbalit vše“ vrátí základní pohled (#8).
+- Nový vzhled webu: světlá navigace, vínový akcent a osm barev rodů, stejných i ve vějíři (#4).
 - Volitelný společný graf osob `data/graf.json`: jedna osoba = jedno trvalé ID, údaje se zdrojem a jistotou, rozdílné údaje vedle
   sebe, historie oprav a otevřené otázky. `osoby.py` a `SIDE` zůstávají beze změny (`graf.py`, `graf_import.py`).
 - `kontrola.py` ověřuje i graf (dvojí ID, rozbité odkazy, dvoje rodiče, údaje bez zdroje, neshoda Kekulého čísel).
