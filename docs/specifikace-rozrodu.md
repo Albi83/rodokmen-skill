@@ -1,10 +1,19 @@
 # Specifikace: úplný Rozrod
 
-> Implementační zadání schválené v projektu Rodokmen. Tato specifikace popisuje cílové chování; sama o sobě neznamená, že je funkce již implementována.
+> Stav 29. 12. 2026: **implementováno a vizuálně schváleno** (PR #6). Kde se hotová podoba od zadání liší, platí oddíl „Skutečná implementace“.
+
+## Skutečná implementace
+
+- Zobrazuje se 5 generací včetně výchozí osoby; hlubší potomci se ukážou po kliknutí na osobu.
+- Karta má pevnou šířku i výšku. Krátký strom se při otevření ukáže celý, sám se zmenší nejvýš na 85 %; širší se posouvá.
+- Víc svazků jedné osoby je očíslovaných, stejné číslo má uzel i popisek partnera. Svazek, u kterého data neuvádějí druh, má vlastní (čerchovanou) čáru a popisek „druh svazku neuveden“.
+- Osoba, která je v rozrodu podruhé (sňatek příbuzných), má na druhém místě jen odkaz.
+- Příbuzné zapsané jen v poznámkách převezme graf jen tehdy, když je text jednoznačně označuje za sourozence dítěte v linii. Ostatní vypíše pod stromem jako nezařazené.
+- Data: `lib/rozrod-graf.js` (osoby a svazky z dat webu a z `data/rodiny.json`), generace a popisky `lib/rozrod.js`, souřadnice `lib/rozrod-rozlozeni.js`, plátno `scripts/rozrod-platno.ts`. Testy `tests/web/rozrod.test.mjs`.
 
 ## Cíl a rozsah
 
-Přepracovat režim **Rozrod** na stránce Strom jako úplný rozrod vybrané osoby v mužské i ženské linii. Zachovat stávající **Vývod** beze změny. Kombinovaný režim **Rodokmen** (předci i potomci s rozbalováním větví, inspirovaný MyHeritage) je samostatná navazující etapa.
+Přepracovat režim **Rozrod** na stránce Strom jako úplný rozrod vybrané osoby v mužské i ženské linii. Zachovat stávající **Vývod** beze změny. Kombinovaný režim **Rodokmen** (předci i potomci s rozbalováním větví) popisuje `specifikace-rodokmenu.md`.
 
 ## Výchozí osoba a generace
 
@@ -117,26 +126,26 @@ U potomků zobrazovat vztah vůči aktuální výchozí osobě (syn/dcera, vnuk/
 
 ## Akceptační testy
 
-- [ ] Libovolná výchozí osoba.
-- [ ] Úplný rozrod po mužské i ženské linii.
-- [ ] Sourozenci řazeni podle narození zleva doprava.
-- [ ] Partneři bezprostředně za příslušnou osobou a ve správném pořadí.
-- [ ] Více historických i současných vztahů jedné osoby.
-- [ ] Typ vztahu a stav vztahu rozlišeny nezávisle.
-- [ ] Bezdětné svazky zůstávají zobrazené.
-- [ ] Vítek připojen výhradně ke druhému partnerskému svazku v povinném testu.
-- [ ] Neúplné údaje a nejisté vazby graficky rozlišeny.
-- [ ] Všechny karty mají stejnou pevnou šířku a výšku.
-- [ ] Generace a příbuzenské vztahy správně vztaženy k výchozí osobě.
-- [ ] Posouvání, zoom, vystředění a přizpůsobení plochy fungují.
-- [ ] Ověření 4–5 generací, dlouhých jmen a širokého větvení na Full HD, ultrawide a mobilu.
-- [ ] Vývod a ostatní části webu beze změny.
+- [x] Libovolná výchozí osoba.
+- [x] Úplný rozrod po mužské i ženské linii.
+- [x] Sourozenci řazeni podle narození zleva doprava.
+- [x] Partneři bezprostředně za příslušnou osobou a ve správném pořadí.
+- [x] Více historických i současných vztahů jedné osoby.
+- [x] Typ vztahu a stav vztahu rozlišeny nezávisle.
+- [x] Bezdětné svazky zůstávají zobrazené.
+- [x] Vítek připojen výhradně ke druhému partnerskému svazku v povinném testu.
+- [x] Neúplné údaje a nejisté vazby graficky rozlišeny.
+- [x] Všechny karty mají stejnou pevnou šířku a výšku.
+- [x] Generace a příbuzenské vztahy správně vztaženy k výchozí osobě.
+- [x] Posouvání, zoom, vystředění a přizpůsobení plochy fungují.
+- [x] Ověření 4–5 generací, dlouhých jmen a širokého větvení na Full HD, ultrawide a mobilu.
+- [x] Vývod a ostatní části webu beze změny.
 
-- [ ] Z osoby bez potomků lze přejít na oba známé rodiče bez změny režimu.
-- [ ] Přepnutí Vývod/Rozrod zachová vybranou osobu.
-- [ ] Při výběru společného předka se zobrazí všechny evidované potomkové větve včetně dcer a jejich potomků.
-- [ ] Krátký rozrod nemá zbytečnou prázdnou plochu; široký lze prohlédnout celý.
-- [ ] Příbuzní mimo potomkovou linii se nezobrazují.
+- [x] Z osoby bez potomků lze přejít na oba známé rodiče bez změny režimu.
+- [x] Přepnutí Vývod/Rozrod zachová vybranou osobu.
+- [x] Při výběru společného předka se zobrazí všechny evidované potomkové větve včetně dcer a jejich potomků.
+- [x] Krátký rozrod nemá zbytečnou prázdnou plochu; široký lze prohlédnout celý.
+- [x] Příbuzní mimo potomkovou linii se nezobrazují.
 
 ## Mimo rozsah
 
@@ -149,4 +158,4 @@ U potomků zobrazovat vztah vůči aktuální výchozí osobě (syn/dcera, vnuk/
 - Ověřit build a testy na pracovní kopii se skutečnými daty; soukromá genealogická data ani exporty nevkládat do GitHubu.
 - Přiložit screenshoty Full HD, ultrawide a mobilu.
 - Vizuálně porovnat karty a ovládání se schváleným Vývodem.
-- **Neslučovat do main bez uživatelského vizuálního schválení.**
+- **Neslučovat do main bez uživatelského vizuálního schválení.** (Schváleno 29. 12. 2026.)
