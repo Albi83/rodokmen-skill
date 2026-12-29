@@ -312,6 +312,7 @@ místo, jinak archiv zablokuje požadavky.
 | `naslepo.py` | připraví anonymní dávku pro nezávislé čtení; před spuštěním vysvětli spotřebu a vyžádej souhlas, postup je v `reference/kontroly.md` |
 | `kniha.py` | volitelně sestaví tištěnou rodinnou knihu HTML/PDF; použij jen na výslovné přání a podle `reference/kniha.md` |
 | `kniha_podklady.py` | na výslovné vyžádání stáhne volitelné historické mapy a mapové podklady pro knihu (síť, ImageMagick) |
+| `graf.py`, `graf_import.py` | volitelný společný graf osob s trvalými ID (`data/graf.json`): příbuzní mimo přímou linii, převod ze stromu po dávkách – `data.md` |
 | `kontrola.py` | kontrola dat; hlásí i citlivé údaje na webu a kdy psát příběh |
 | `dnes_domy.py` | k domu v `data/domy.json` s výřezem skici a třemi rohy (`mapa.georef`) stáhne z ČÚZK dnešní letecký snímek ve stejném rámci (posuvník tehdy/dnes na stránce obce) |
 | `mezery.py` | mapa mezer: kolik předků známe v každé generaci po čtvrtinách stromu, hranice výzkumu a díry (chybí jeden rodič) – podklad pro výběr další větve |

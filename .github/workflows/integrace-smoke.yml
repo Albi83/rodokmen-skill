@@ -28,6 +28,8 @@ jobs:
             skills/rodokmen/tools/kniha_podklady.py \
             skills/rodokmen/tools/stara_mapa.py \
             skills/rodokmen/tools/novy_projekt.py
+      - name: Shared person graph and privacy tests (synthetic family)
+        run: python -I -X utf8 tests/graf/test_graf.py
       - name: Blind reading preparation tests
         run: python -m pytest -q tests/nastroje/test_naslepo.py
       - name: Evidence already-read scans - focused tests

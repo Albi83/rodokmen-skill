@@ -176,6 +176,27 @@ v `web/src/data/site.json` (`people`). Při přejmenování osoby se slug změn�
 Při přečíslování předků promítni změny do `SIDE.k`, klíčů `LINES`, číselných odkazů v `web.json` i odkazů na osoby
 v příbězích; potom spusť kontrolu a znovu vytvoř web.
 
+## `graf.json` – společný graf osob (volitelné)
+Doplněk k `osoby.py`, ne druhá databáze: údaje o předcích zůstávají v `P`, poznámky v `SIDE` (nic z nich nemaž). Graf přidává
+trvalá ID, vazby, další osoby a alternativní údaje. Bez souboru se nic nemění. `tools/graf.py sync` ho založí a doplní nové předky,
+`graf.py osoba <jméno>` ukáže člověka, `kontrola.py` ho ověří.
+- `osoby`: `O0001` → `jmeno`, `sex`, `odkazy` (`P` číslo předka, `side` [[k, n], …], `uid` a `ged` ze stromu), `udaje`, `zije`
+  {`stav`: `zije`/`zemrel`/`neznamo`, `duvod`}, `zastupna` (partner beze jména), `davka`. ID se nikdy nemění ani nepoužije znovu;
+  Kekulého čísla se počítají z vazeb a musí souhlasit s `osoby.py`.
+- `svazky`: `S0001` → `partneri` (1–2 ID), `deti` [{`o`: ID, `jistota`: `nejiste`}], `typ`, `stav`, `poradi`, `bezdetny`, `udaje`.
+- údaj: `co` (narozeni, krest, umrti, pohreb, snatek, rozvod, povolani…), `datum`, `presnost`, `misto`, `text`, `jistota`
+  (dolozeno / pravdepodobne / nejiste / vyvraceno), `zdroje` [{`druh`, `zapis` = klíč ze zaznamy.json, `popis`}], `hlavni`.
+  Rozdílné údaje stojí vedle sebe; hlavní je nejvýš jeden, u nerozhodnutých žádný a otázka patří do `ukoly`.
+  U přímého předka hlavní údaj nepiš, ten je v `osoby.py`.
+- `revize`: historie změn. Pole, které opravíš ručně a import ho nemá přepsat, vyjmenuj v `rucne` (např. `["jmeno"]`).
+
+**Převod ze stromu:** `graf_import.py vyrob <strom.ged> <pokyny.json> --vystup pracovni/graf_vse.json`, pak po schválení uživatelem
+`graf_import.py prevzit pracovni/graf_vse.json --davky 1 --vystup data/graf.json`. Nástroj nikoho sám neztotožňuje; pokyny
+(soukromý soubor v `pracovni/`) říkají vše: `uid` {ged: _UID}, `predci` {ged: číslo}, `vybrat` {ged: dávka}, `side` {ged: [k, n]},
+`osoby_navic`, `svazky_navic`, `vynechat_svazky` [[osoba, osoba]], `opravy` [{`kde`, `duvod`, `nastav`, `pridat`, `vyvratit`,
+`bez_hlavniho`, `dite`}], `ukoly` [{`id`, `kde`, `otazka`, `rozhodne`}]. Osoba se značí `ged:I1`, `P:8`, `klic:…`, svazek
+`svazek:…` nebo `par:ged:I1+P:8`.
+
 ## Import rodinného stromu (Fáze 1)
 - **GEDCOM** (`.ged`, export z MyHeritage/Geni/FamilySearch): `python3 -I tools/ged_import.py dokumenty/strom.ged "Jméno Příjmení"`
   vypíše předky s čísly, všechny události a poznámky a **frontu zápisů** (nejmladší známá událost u každého předka,
@@ -244,7 +265,7 @@ U `--slozka` nahradí `--prepsat` jen `rodokmen.ged` a `media/`; složku s jiný
   stav `st` → kvalita citací a poznámka „Původ údajů“. `LINES`, `ISSUES` a `HYPOTEZY` se nevyvážejí.
 - Prameny: svazek = `SOUR` (archiv jako `REPO`), zápis = citace se snímkem, shrnutím, přepisem a výřezem. Zápis se cituje
   u události jen při shodě druhu a roku – křest syna v `r` otce není otcovo narození, ten se cituje u osoby.
-- **Soukromí:** žijící (poznámka „Žijící…“, bez úmrtí a narození v posledních 100 letech) a zemřelí před méně než 30 lety
+- **Soukromí:** žijící (poznámka „Žijící…“, bez úmrtí a narození v posledních 110 letech) a zemřelí před méně než 30 lety
   zůstanou jen jako „Žijící osoba“, resp. „Chráněná osoba“ u zemřelých (vazby bez údajů, fotek a zápisů). U lidí z posledních ~100 let se vynechá poznámka
   a příčina úmrtí, boční příbuzní z té doby a dokumenty s chráněnou osobou také. Zápis, ve kterém je i chráněná osoba,
   jde bez obrázku a přepisu – souhrn ho vypíše ke kontrole. `udaje_od_rodiny.md` se nevyváží.

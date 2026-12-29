@@ -3,6 +3,15 @@
 ## Žijící lidé
 - Na webu jen jméno a rok narození (`note="Žijící – údaje jen základní."`). Žádné adresy, telefony, rodná čísla,
   zdravotní údaje, rozvody, nemanželské děti u žijících či nedávno zemřelých bez souhlasu rodiny.
+- **Veřejný web (`--nasazeni`) si chrání data sám** už při výrobě (`tools/soukromi.py`, stejné lhůty má i export do GEDCOM):
+  kdo žije nebo to nevíme (bez úmrtí a do 110 let od narození) – předek jen jméno a rok, ostatní vůbec nebo „Žijící osoba“;
+  zemřelý před méně než 30 lety jen jméno a roky; jejich fotky a mladé zápisy se nezveřejní a celá jména skrytých lidí se v textech
+  nahradí. Neznámý stav není důvod člověka do soukromých dat nezapsat. Výjimku se souhlasem rodiny zapiš do `web.json`
+  → `soukromi.povolit` (číslo předka nebo ID z `graf.json`; jen zemřelí).
+- Narození ve volném textu („syn Petr, * 1985“) zůstane jen u člověka, který podle dat zemřel; ostatní se samo vynechá.
+  Samotná křestní jména žijících stroj nepozná: projdi texty a zapiš náhrady do `web.json` → `soukromi.nahradit`
+  (`{"Petra a Evy": "obou dětí"}`). Deník a dotazy jdou na veřejném webu vynechat: `soukromi.vynechat` (`["denik.md", "dotazy.md"]`).
+  Místní web se tím nemění. Hlášky `POZOR soukromí` z exportu projdi před nasazením s uživatelem.
 - Citlivé věci z nedávné minulosti (sebevraždy, věznění, nemoci) – zeptej se uživatele, jestli a jak je zmínit.
 - Matriční údaje starší než lhůty jsou veřejné, ale ohleduplnost platí i pro ně (zbytečně nezesměšňovat).
 

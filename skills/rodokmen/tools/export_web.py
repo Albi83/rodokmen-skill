@@ -8,7 +8,7 @@ web/nginx.conf, web/apache.htaccess a web/netlify/edge-functions/brana.js.
 
 Spouští se z web/ příkazem `npm run data` (nebo přímo `python3 -I tools/export_web.py`, na Windows `python -I -X utf8 …`).
 """
-import hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
+import datetime, hashlib, html, json, os, re, shutil, subprocess, sys, unicodedata
 if sys.argv[1:2] in (["-h"], ["--help"]):   # nápověda místo pádu
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8 výstup i na Windows bez -X utf8 (cp1250 neumí třeba „→“)
@@ -21,6 +21,7 @@ DATA = os.path.join(ROOT, "data")
 WEB = os.path.join(ROOT, "web")
 VYREZY = os.path.join(ROOT, "vyrezy")      # výřezy zápisů a dokumentů (asi 1800 px) – zobrazují se na webu
 ZDROJE = os.path.join(ROOT, "zdroje")      # tytéž výřezy v plném rozlišení (proklik)
+sys.path.insert(0, TOOLS)
 
 # Schválená individuální paleta osmi rodů (nezávislá na paletě projektu Matrika).
 # Nepoužívat zde akcent vínové navigace: barvy rodů jsou samostatná identita.
@@ -342,6 +343,91 @@ def cloudflare_files(cfg, digest):
           + json.dumps(wrangler, ensure_ascii=False, indent=2) + "\n")
 
 
+NEUPRAVOVAT = ("name", "n", "slug", "key", "id", "img", "url", "path", "father", "mother", "child", "children", "spouse",
+               "family", "ownFamily", "root", "aliases", "p", "pl", "place", "foto", "line", "lineSlug")
+
+
+def ochrana(site, ns, cfg, slugs, g):
+    """Připraví data pro veřejný web: vrátí (zakázané obrázky, funkci na úpravu volných textů)."""
+    import soukromi
+    P, SIDE, SAME, n = ns["P"], ns["SIDE"], ns["SAME"], soukromi.nastaveni(cfg)
+    nar = {k: soukromi.roky(p.get("y"), p.get("f"))[0] for k, p in P.items() if isinstance(k, int)}
+    odhad = {}
+    for k in sorted(nar):   # nejpozdější možné narození: aspoň 14 let před dítětem
+        d = nar.get(k // 2) or odhad.get(k // 2)
+        odhad[k] = nar[k] or (d - 14 if d else None)
+    urovne = {slugs[k]: soukromi.predek(k, P[k], n, odhad=odhad[k]) for k in nar if k in slugs and k not in SAME}
+    side = {(x["k"], x["n"]): soukromi.bocni(x, n, odhad.get(x["k"])) for x in SIDE if x.get("k") in P}
+    skryti, verejni = [], [P[k]["n"] for k in nar]   # jméno předka na webu být smí
+    if g:   # graf ví o stavu života víc než volný text
+        import graf
+        od = graf.odhady(g, P)
+        for i, o in g["osoby"].items():
+            if o["odkazy"].get("P") is not None:
+                continue
+            u = graf.uroven(i, o, P, n, odhad=od.get(i))
+            for s in o["odkazy"].get("side", []):
+                side[tuple(s)] = u
+            (skryti if u == "skryt" else verejni).append(o.get("jmeno", ""))
+    for s, u in side.items():
+        (skryti if u == "skryt" else verejni).append(s[1])
+    # narození ve volném textu: kdo z nich prokazatelně nežije
+    zive = {k: soukromi.predek(k, P[k], n, odhad=odhad[k]) for k in nar}
+    narozeni = [(P[k]["n"], next((re.sub(r"^\*\s*", "", d) for x in P[k].get("f", []) if isinstance(x, str) and x[:1] == "*"
+                                  for d in re.findall(r"^\*\s*(?:\d{1,2}\.\s*\d{1,2}\.\s*)?\d{4}", x)), nar[k]), zive[k]) for k in nar]
+    for x in SIDE:
+        if (x.get("k"), x["n"]) in side:
+            d = re.search(r"(?:\*|[Nn]arozen\w*)\s*((?:\d{1,2}\.\s*){2}\d{4})", str(x.get("t", ""))[:160]) or re.search(r"(\d{4})", x["n"])
+            narozeni.append((x["n"], d and d.group(1), side[x["k"], x["n"]]))
+    for i, o in (g or {}).get("osoby", {}).items():
+        narozeni += [(o.get("jmeno", ""), u.get("datum"), graf.uroven(i, o, P, n, odhad=od.get(i))) for u in o.get("udaje", [])
+                     if u["co"] == "narozeni" and u.get("jistota") != "vyvraceno" and o["odkazy"].get("P") is None]
+    hlidac = soukromi.hlidac_narozeni(narozeni, n=n)
+    zakazane = soukromi.ocisti_site(site, urovne, side)
+    jmena, sporne = soukromi.redaktor(skryti, verejni)
+    # deník a dotazy jsou pracovní zápisky: tam se skrývají i jména žijících přímých předků
+    zijici_predci = [P[k]["n"] for k in nar if zive[k] == "skryt"]
+    pracovni, _ = soukromi.redaktor(skryti + zijici_predci, [j for j in verejni if j not in zijici_predci] + [P[k]["n"] for k in nar if zive[k] != "skryt"])
+
+    def bez_narozeni(t):
+        """Jen narození a ruční náhrady – pro staré archivní zápisy, kde jména patří tehdejším lidem."""
+        for a, b in n["nahradit"].items():
+            t = t.replace(a, b) if isinstance(t, str) else t
+        return hlidac(t)
+
+    def uprav(t, rok=None):
+        return jmena(bez_narozeni(t), rok)
+    uprav.ponechano, uprav.skryto, uprav.bez_narozeni = jmena.ponechano, hlidac.skryto, bez_narozeni
+    uprav.jmena = jmena
+    uprav.pracovni = lambda t: pracovni(bez_narozeni(t))
+    print(f"Soukromí: skryto {sum(u == 'skryt' for u in list(urovne.values()) + list(side.values()))} osob a zápisů, omezeno "
+          f"{sum(u == 'omezeny' for u in list(urovne.values()) + list(side.values()))}, vynecháno {len(zakazane)} obrázků.")
+    if sporne:
+        print("POZOR soukromí: tato jména mají i veřejné osoby, v textech je proto nenahrazuji – zkontroluj je: " + ", ".join(sporne[:12]))
+    uprav.nastaveni = n
+    return zakazane, uprav
+
+
+def zprava_soukromi(uprav, site, gen_dir):
+    """Co z veřejných textů musí před nasazením přečíst člověk: stroj pozná jen celá jména, ne „syn Petr (* 1985)“."""
+    import soukromi
+    if uprav.skryto:
+        print(f"Soukromí: ve volných textech vynecháno {len(uprav.skryto)} narození lidí, kteří mohou žít.")
+    if uprav.ponechano:
+        print("Soukromí: jména žijících nechávám u dávných jmenovců: " + ", ".join(sorted(set(uprav.ponechano))[:12]))
+    texty = {f: open(os.path.join(gen_dir, f), encoding="utf-8").read() for f in sorted(os.listdir(gen_dir)) if f.endswith(".md")}
+    for p in site["people"].values():
+        if not p.get("living"):
+            texty["osoba " + p["name"]] = "\n".join([p["note"], *map(str, p["facts"]), *(s["text"] for s in p["side"])])
+    texty.update({"zápis " + r["key"]: r["summary"] for r in site["records"]})
+    # pojistka: narození, které by opravou ještě jednou neprošlo, uteklo skrývání (co zbylo jinak, patří doloženě zemřelým)
+    nal = [(f, x) for f, t in texty.items() if uprav.bez_narozeni(t) != t for x in soukromi.podezrele(t, n=uprav.nastaveni)]
+    if nal:
+        print(f"POZOR soukromí: {len(nal)} míst v textech uvádí narození člověka, který může žít. Před zveřejněním je projdi:")
+        for f, x in nal[:25]:
+            print(f"  {f}: …{x}…")
+
+
 def main():
     ns = load_people()
     P, LINES, SIDE, ISSUES = ns["P"], ns["LINES"], ns["SIDE"], ns["ISSUES"]
@@ -506,7 +592,7 @@ def main():
                   for h in ns["HYPOTEZY"] if isinstance(h, dict)]   # jiný zápis hlásí kontrola.py
 
     has_story = os.path.exists(os.path.join(DATA, "pribeh.md"))
-    public_cfg = {k: v for k, v in cfg.items() if k != "prihlaseni"}
+    public_cfg = {k: v for k, v in cfg.items() if k not in ("prihlaseni", "soukromi")}
     public_cfg["maPribeh"] = has_story
     public_cfg["zijici"] = zijici
     public_cfg.pop("zijici_lokalne", None)
@@ -518,14 +604,39 @@ def main():
                 docs=[dict(img=d["img"], caption=d.get("popis", ""), people=[slugs[k] for k in d.get("osoby", []) if k in slugs])
                       for d in docs_cfg if os.path.exists(os.path.join(VYREZY, d["img"] + ".jpg"))])
 
+    # Společný graf (data/graf.json, nepovinný): další osoby a svazky. Soukromí se řeší už tady, ne až ve stránkách.
+    import soukromi
+    g = jload("graf.json", None)
+    if g is not None:
+        import graf
+        site["rodiny"] = graf.pro_web(g, ns, cfg, verejne=not zijici)
+    elif not zijici and site.get("rodiny"):   # starší data/rodiny.json: bez výslovného „nežije“ se osoba na web nepustí
+        site["rodiny"] = dict(osoby={k: v if v.get("zije") is False or re.search(r"[–†]\s*\D*\d{4}", v.get("y", "")) else dict(n=soukromi.ZIJICI, zije=True)
+                                     for k, v in site["rodiny"].get("osoby", {}).items()}, svazky=site["rodiny"].get("svazky", []))
+    zakazane, uprav = (set(), lambda t: t) if zijici else ochrana(site, ns, cfg, slugs, g)
+    if not zijici:
+        # narození ve volných textech; roky a fakta osob už ochrana upravila podle osoby, rodiny podle grafu
+        rodiny = site.pop("rodiny", None)
+        site = soukromi.projdi(site, uprav.bez_narozeni, vynech=NEUPRAVOVAT + ("y", "years", "facts", "core"))
+        if rodiny is not None:
+            site["rodiny"] = rodiny
+        people = site["people"]
+        # u osoby se počítá s její dobou; archivní zápisy starší 100 let jsou veřejné a jména v nich patří tehdejším lidem
+        lide = {s: soukromi.projdi(p, lambda t, r=soukromi.roky(p["y"], p["facts"])[0]: uprav.jmena(t, r), vynech=NEUPRAVOVAT) for s, p in people.items()}
+        stare = lambda z: (y := soukromi.ROK.findall(str(z["date"]))) and int(y[-1]) <= datetime.date.today().year - 100
+        zapisy = [z if stare(z) else soukromi.projdi(z, uprav.jmena, vynech=NEUPRAVOVAT) for z in site["records"]]
+        site = {**soukromi.projdi({k: v for k, v in site.items() if k not in ("people", "records")}, uprav.jmena, vynech=NEUPRAVOVAT), "people": lide, "records": zapisy}
+        records = site["records"]
     write(os.path.join(WEB, "src", "data", "site.json"), json.dumps(site, ensure_ascii=False, indent=1))
     gen_dir = os.path.join(WEB, "src", "generated")
     for src, dst in (("archivni_dotazy.md", "dotazy.md"), ("research_log.md", "denik.md"), ("zajimavosti.md", "zajimavosti.md")):
         path = os.path.join(DATA, src)
         text = open(path, encoding="utf-8-sig").read() if os.path.exists(path) else ""
-        write(os.path.join(gen_dir, dst), strip_comments(re.sub(r"^# .*\n", "", text, count=1)))
+        if not zijici and dst in uprav.nastaveni["vynechat"]:
+            text = ""
+        write(os.path.join(gen_dir, dst), (uprav if zijici or dst == "zajimavosti.md" else uprav.pracovni)(strip_comments(re.sub(r"^# .*\n", "", text, count=1))))
     story = os.path.join(DATA, "pribeh.md")
-    write(os.path.join(gen_dir, "pribeh.md"), strip_comments(open(story, encoding="utf-8-sig").read()) if has_story else "---\ntitle: Příběh\nlead: ''\n---\n")
+    write(os.path.join(gen_dir, "pribeh.md"), uprav(strip_comments(open(story, encoding="utf-8-sig").read())) if has_story else "---\ntitle: Příběh\nlead: ''\n---\n")
 
     hrefs = os.path.join(gen_dir, "fan_hrefs.json")
     json.dump({k: f"/osoba/{s}/" for k, s in slugs.items()}, open(hrefs, "w", encoding="utf-8", newline="\n"))
@@ -556,6 +667,11 @@ def main():
             for key in list(recs) + [d["img"] for d in docs_cfg] + ([cfg["uvod"]["foto"]] if cfg.get("uvod", {}).get("foto") else []):
                 src = os.path.join(src_dir, key + ".jpg")
                 dst = os.path.join(dst_dir, key + ".jpg")
+                if key in zakazane:   # obrázek žijícího nebo nedávno zemřelého: smazat i kopii z místního náhledu
+                    if os.path.exists(dst):
+                        os.remove(dst)
+                    nakresleno.pop(key, None)
+                    continue
                 if not os.path.exists(src):
                     continue
                 boxes = hl.get(key, {}).get("boxes", []) if sub == "zdroje" else []
@@ -574,6 +690,8 @@ def main():
         tmp = nakresleno_json + ".tmp"
         write(tmp, json.dumps(nakresleno, ensure_ascii=False, sort_keys=True))
         os.replace(tmp, nakresleno_json)
+    if not zijici:
+        zprava_soukromi(uprav, site, gen_dir)
     print(f"{len(people)} osob, {len(families)} rodin, {len(records)} zápisů, {len(lines)} rodů, {len(places)} míst; "
           f"zkopírováno {copied} obrázků; přihlášení {'zapnuté' if gated else 'VYPNUTÉ (web je otevřený)'}")
 

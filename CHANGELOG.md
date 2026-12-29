@@ -1,3 +1,18 @@
+## Připravuje se
+
+**Nové**
+- Volitelný společný graf osob `data/graf.json`: jedna osoba = jedno trvalé ID, údaje se zdrojem a jistotou, rozdílné údaje vedle
+  sebe, historie oprav a otevřené otázky. `osoby.py` a `SIDE` zůstávají beze změny (`graf.py`, `graf_import.py`).
+- `kontrola.py` ověřuje i graf (dvojí ID, rozbité odkazy, dvoje rodiče, údaje bez zdroje, neshoda Kekulého čísel).
+
+**Opravy**
+- Soukromí: veřejný web nedostane údaje žijících ani lidí, u kterých nevíme, zda žijí, už do dat (dřív je jen nevykresloval);
+  nedávno zemřelí mají jen jméno a roky. Místní web je beze změny.
+- Soukromí ve volných textech: narození lidí, kteří mohou žít, se vynechá samo; `web.json` → `soukromi.nahradit` a `vynechat`.
+- `graf_import.py` přenáší i u přímých předků všechny události (povolání, sčítání, poznámky) a citace zdrojů; odlišné údaje vede
+  jako alternativní.
+- `ged_export.py` používá stejné lhůty jako web (110 let od narození, dřív 100).
+
 ## 0.13.2 – 26. 12. 2026
 
 Výběrové rozšíření forku o pomocné funkce z Rodokmen Matrika. Stávající formát genealogických dat,

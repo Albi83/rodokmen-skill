@@ -40,6 +40,8 @@ ROOT = os.path.dirname(TOOLS)
 DATA = os.path.join(ROOT, "data")
 VYREZY = os.path.join(ROOT, "vyrezy")
 ZDROJE = os.path.join(ROOT, "zdroje")
+sys.path.insert(0, TOOLS)
+import soukromi  # noqa: E402 – společné lhůty ochrany soukromí
 
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
 STATUS = {"doc": "doloženo matrikou", "prob": "pravděpodobné", "fam": "údaj od rodiny",
@@ -55,8 +57,8 @@ DATE_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./�
                         + "|".join(CZ_MONTHS) + r")[,;]?)$")
 NOT_OCCU = ("dcera", "syn ", "vdova", "vdovec", "bratr", "sestra", "manžel", "nemanžel", "provd", "roz.", "žil",
             "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba")
-PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
-LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
+PROTECT_DEATH_YEARS = soukromi.UMRTI_LET     # nedávno zemřelí; stejná pravidla jako web (soukromi.py)
+LIVING_BIRTH_YEARS = soukromi.NAROZENI_LET   # bez úmrtí a narozen v posledních 110 letech = může žít
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
 CLOUD = ("Google Drive", "Můj disk", "My Drive", "GoogleDrive", "OneDrive", "Dropbox", "iCloud", "Mobile Documents")
 
@@ -430,6 +432,14 @@ class Export:
         self.svazky = jload("svazky.json", {})
         self.prepisy = jload("prepisy.json", {})
         self.docs = jload("dokumenty.json", [])
+        self.side_uroven = {}   # společný graf ví o životě příbuzného víc než text poznámky (nepovinný)
+        g = jload("graf.json", None)
+        if g:
+            import graf
+            od = graf.odhady(g, self.P)
+            for i, o in g["osoby"].items():
+                for s in o.get("odkazy", {}).get("side", []):
+                    self.side_uroven[tuple(s)] = graf.uroven(i, o, self.P, odhad=od.get(i))
         P, SAME = self.P, self.SAME
         for a, c in list(SAME.items()):
             if c not in P or placeholder(P[c]):
@@ -772,7 +782,8 @@ class Export:
         for s in self.SIDE:
             if self.canon(s.get("k")) != k:
                 continue
-            if not self.living and side_protected(s.get("n", ""), self.now):
+            u = self.side_uroven.get((s.get("k"), s.get("n")))
+            if not self.living and (u != "plny" if u else side_protected(s.get("n", ""), self.now)):
                 self.stats["side_skipped"] += 1
                 continue
             L += gtext(1, "NOTE", "Příbuzný: " + s.get("n", "") + (" – " + s["t"] if s.get("t") else ""))

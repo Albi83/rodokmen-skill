@@ -487,6 +487,18 @@ def main():
         if t and not re.match(r"(Otevřené|Částečně vyřešeno|Vyřešeno|Hypotéza)(\s*\([^)]*\))?:", t):
             warn.append(f"ISSUES: „{nazev[:60]}“ – text nezačíná stavem (Otevřené: / "
                         "Částečně vyřešeno: / Vyřešeno: / Hypotéza:), na webu bude bez štítku")
+    graf_json = os.path.join(DATA, "graf.json")   # společný graf je nepovinný; bez něj se nic nemění
+    if os.path.exists(graf_json):
+        try:
+            import graf
+            g = jload("graf.json", {})
+            e, w, i = graf.zkontroluj(g, dict(P=P, SIDE=SIDE, SAME=SAME), keys)
+            err += e
+            warn += w
+            info += i
+            texty += [(f"graf {k} {o.get('jmeno', '')}", o["text"]) for k, o in g.get("osoby", {}).items() if o.get("text")]
+        except Exception as e:  # noqa: BLE001
+            err.append(f"data/graf.json nejde zkontrolovat: {type(e).__name__}: {e}")
     for kde, text in texty:
         denik = kde.startswith("deník")   # řádek deníku míchá roky z různých století – rozhoduje jen okolí nálezu
         if not denik and not recent(text):
