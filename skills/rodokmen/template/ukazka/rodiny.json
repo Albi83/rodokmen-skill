@@ -1,0 +1,31 @@
+{
+ "osoby": {
+  "tomas": {"n": "Tomáš Novák", "y": "* 1976", "sex": "M", "st": "fam", "t": "Bratr Petra (vymyšlený příklad tří partnerských vztahů)."},
+  "alena": {"n": "Alena Vymyšlená", "y": "* 1977", "sex": "F", "st": "fam", "t": ""},
+  "barbora": {"n": "Barbora Smyšlená", "y": "* 1979", "sex": "F", "st": "fam", "t": ""},
+  "cecilie": {"n": "Cecilie Ukázková", "y": "* 1981", "sex": "F", "st": "fam", "t": ""},
+  "vitek": {"n": "Vítek Novák", "y": "* 2001", "sex": "M", "st": "fam", "t": ""},
+  "dana": {"n": "Dana Zkušební", "y": "* 2002", "sex": "F", "st": "fam", "t": ""},
+  "ema": {"n": "Ema Příkladná", "y": "* 2003", "sex": "F", "st": "fam", "t": ""},
+  "filip": {"n": "Filip Novák", "y": "* 2022", "sex": "M", "st": "fam", "t": ""},
+  "gita": {"n": "Gita Nováková", "y": "* 2025", "sex": "F", "st": "fam", "t": ""},
+  "hana": {"n": "Hana Nováková", "y": "* 1948", "sex": "F", "st": "fam", "t": "Starší sestra Josefa."},
+  "ivan": {"n": "Ivan Dlouhopříjmenný-Ukázkovský", "y": "* 1945", "sex": "M", "st": "fam", "t": ""},
+  "jitka": {"n": "Jitka Dlouhopříjmenná-Ukázkovská", "y": "* 1970", "sex": "F", "st": "fam", "t": ""},
+  "karel": {"n": "Karel Dlouhopříjmenný-Ukázkovský", "y": "* 1973", "sex": "M", "st": "fam", "t": ""},
+  "lenka": {"n": "Lenka Horáková (?)", "y": "", "sex": "F", "st": "prob", "t": ""},
+  "marek": {"n": "Marek Dlouhopříjmenný-Ukázkovský", "y": "* 1999", "sex": "M", "st": "fam", "t": ""},
+  "vilem": {"n": "Vilém Novák", "y": "1957 – 1960", "sex": "M", "st": "fam", "t": "Mladší bratr Josefa, zemřel v dětství."}
+ },
+ "svazky": [
+  {"partneri": [4, 5], "typ": "manzelstvi", "od": "1948", "stav": "ovdoveni", "deti": ["hana", "vilem"]},
+  {"partneri": [2, 3], "typ": "manzelstvi", "deti": ["tomas"]},
+  {"partneri": ["tomas", "alena"], "typ": "manzelstvi", "stav": "rozvod", "od": "1997", "do": "1999", "bezdetny": true},
+  {"partneri": ["tomas", "barbora"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2000", "do": "2006", "deti": ["vitek"]},
+  {"partneri": ["tomas", "cecilie"], "typ": "partnerstvi", "stav": "soucasny", "od": "2010", "bezdetny": true},
+  {"partneri": ["vitek", "dana"], "typ": "partnerstvi", "stav": "ukonceny", "od": "2021", "deti": ["filip"]},
+  {"partneri": ["vitek", "ema"], "typ": "manzelstvi", "stav": "soucasny", "od": "2024", "deti": ["gita"]},
+  {"partneri": ["hana", "ivan"], "typ": "manzelstvi", "stav": "soucasny", "od": "1969", "deti": ["jitka", "karel"]},
+  {"partneri": ["karel", "lenka"], "nejiste": true, "deti": [{"o": "marek", "nejiste": true}]}
+ ]
+}

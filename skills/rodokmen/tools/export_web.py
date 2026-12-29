@@ -23,8 +23,10 @@ VYREZY = os.path.join(ROOT, "vyrezy")      # výřezy zápisů a dokumentů (asi
 ZDROJE = os.path.join(ROOT, "zdroje")      # tytéž výřezy v plném rozlišení (proklik)
 sys.path.insert(0, TOOLS)
 
-LINE_COLORS = {8: "#EFB45F", 9: "#F09A78", 10: "#E58AA6", 11: "#B99AE0",
-               12: "#86B8E8", 13: "#6FCBB9", 14: "#9CD17A", 15: "#D3D46A"}
+# Schválená individuální paleta osmi rodů (nezávislá na paletě projektu Matrika).
+# Nepoužívat zde akcent vínové navigace: barvy rodů jsou samostatná identita.
+LINE_COLORS = {8: "#C18B3A", 9: "#CD8064", 10: "#BD708C", 11: "#9B85BE",
+               12: "#76A5CF", 13: "#58B3A5", 14: "#88AC68", 15: "#B6B953"}
 STATUS = {"doc": "doloženo matrikou", "prob": "pravděpodobné", "fam": "údaj od rodiny",
           "mh": "jen z cizího rodokmenu", "unk": "neznámé"}
 KINDS = {"N": "křest / narození", "O": "sňatek", "Z": "úmrtí", "I": "rejstřík", "S": "sčítání lidu", "J": "jiný pramen"}
@@ -595,7 +597,7 @@ def main():
     public_cfg["zijici"] = zijici
     public_cfg.pop("zijici_lokalne", None)
     site = dict(config=public_cfg, places=places, root=slugs[1], aliases={a: slugs[a] for a in SAME}, people=people,
-                families=families, records=records, lines=lines, events=events, houses=houses,
+                families=families, rodiny=jload("rodiny.json", {}), records=records, lines=lines, events=events, houses=houses,
                 issues=[dict(title=i, text="") if isinstance(i, str) else dict(title=i[0], text=i[1]) for i in ISSUES
                         if isinstance(i, str) or (isinstance(i, (tuple, list)) and len(i) == 2)],   # jiné hlásí kontrola.py
                 stats=stats, hypotheses=hypotheses,
