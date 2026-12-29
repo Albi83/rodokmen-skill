@@ -89,6 +89,11 @@ def cisty(t):
     return re.sub(r"\s*\n\s*", "\n", re.sub(r"<[^>]+>|\xa0", " ", t)).strip()
 
 
+def uvadi(text, datum):
+    """Je datum v textu celé? „1. 1. 1901“ není totéž co „11. 1. 1901“."""
+    return bool(re.search(r"(?<!\d)" + re.escape(datum) + r"(?!\d)", text))
+
+
 def pridej(z, u):
     """Přidá údaj; stejný údaj (co, datum, text) jen dostane další zdroj."""
     u.setdefault("presnost", presnost(u.get("datum")))
@@ -209,7 +214,7 @@ def vyrob(X, pok, ns, g, dnes=None):
             elif x["co"] in graf.JEDNOU and x.get("datum"):   # u předka platí osoby.py; strom jen když říká něco jiného
                 zn = {"narozeni": "*", "umrti": "†"}.get(x["co"])
                 f = " ".join(q for q in ns["P"][o["odkazy"]["P"]].get("f", []) if isinstance(q, str) and q.startswith(zn)) if zn else ""
-                if f and x["datum"] in f:
+                if uvadi(f, x["datum"]):
                     continue
                 if re.search(r"\d\. ?\d{1,2}\. ?\d{4}", f):
                     if x["presnost"] != "den":
@@ -283,7 +288,7 @@ def vyrob(X, pok, ns, g, dnes=None):
                 fakta = [q for a, b in ((PP[0], PP[-1]), (PP[-1], PP[0])) for q in a.get("f", []) if isinstance(q, str) and q.startswith("×")
                          and graf.soukromi.norm(b["n"].split()[-1])[:4] in graf.soukromi.norm(q)]
                 if fakta:
-                    if not x["datum"] or any(x["datum"] in q for q in fakta) or x["presnost"] != "den":
+                    if not x["datum"] or any(uvadi(q, x["datum"]) for q in fakta) or x["presnost"] != "den":
                         continue
                     x["jistota"] = "vyvraceno" if all(q.get("st") == "doc" for q in PP) else "nejiste"
                     z["nerozhodnuto"] = ["snatek"]

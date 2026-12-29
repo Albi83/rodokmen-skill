@@ -26,7 +26,7 @@ OSOBY = '''P = {
     2: dict(n="Karel Vzor", y="* 1940", st="fam", f=["* 1. 2. 1940 Lhota", "tajné povolání"], note="Žijící. Dlouhý životopis Karla."),
     3: dict(n="Jana Malá", y="1972 – 2015", st="fam", f=["* 3. 4. 1972 Lhota", "† 5. 6. 2015 Lhota, těžká nemoc"], note="Soukromá poznámka."),
     4: dict(n="Josef Vzor", y="1900 – 1960", st="doc", r=["krest_josef"], f=["* 7. 8. 1900 Lhota čp. 5", "× 9. 1. 1925 Lhota, Marie Dubová", "† 1. 1. 1960 Lhota"]),
-    5: dict(n="Marie Dubová", y="1905 – 1970", st="doc", f=["* 2. 2. 1905 Lhota", "† 3. 3. 1970 Lhota"], note="Kmotrou byla dcera žijícího Jana."),
+    5: dict(n="Marie Dubová", y="1905 – 1970", st="doc", f=["* 11. 1. 1905 Lhota", "† 3. 3. 1970 Lhota"], note="Kmotrou byla dcera žijícího Jana."),
     8: dict(n="Václav Vzor", y="* 1870", st="prob", f=["* 1870 Lhota"], note="Žijící otec Jakub Vzor ho dal vyučit 1890."),
     9: dict(n="matka neuvedena", y="", st="unk", f=[]),
 }
@@ -55,6 +55,8 @@ STROM = """0 HEAD
 1 _UID U-MARIE
 1 NAME Marie /Dubová/
 1 SEX F
+1 BIRT
+2 DATE 1 JAN 1905
 1 FAMS @F2@
 0 @I3@ INDI
 1 _UID U-ADAM
@@ -194,6 +196,8 @@ try:
     ok("svazek: druh, stav a rozmezí sňatku", (sv["typ"], sv["stav"], graf.hlavni(sv, "snatek")["datum"]) == ("manzelstvi", "rozvod", "mezi 1930 a 1932"), sv)
     pp = next(s for s in g["svazky"].values() if set(s["partneri"]) == {R[("P", 4)], R[("P", 5)]})
     ok("sňatek předků platí z osoby.py, jiný den ze stromu jen jako vyvrácený", not graf.hlavni(pp, "snatek") and pp["udaje"][0]["jistota"] == "vyvraceno", pp)
+    marie = g["osoby"][R[("P", 5)]]["udaje"]
+    ok("předek: „1. 1. 1905“ ze stromu se nezamění s „11. 1. 1905“ z osoby.py", [(u["datum"], u["jistota"]) for u in marie if u["co"] == "narozeni"] == [("1. 1. 1905", "vyvraceno")], marie)
     ok("předek: hlavní údaj se nekopíruje", all(not u.get("hlavni") for o in g["osoby"].values() if "P" in o["odkazy"] for u in o["udaje"]))
     e, w, i = graf.zkontroluj(g, ns, zap, LETOS)
     ok("kontrola: bez chyb a upozornění", not e and not w, e + w)
