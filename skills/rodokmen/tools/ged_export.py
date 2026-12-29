@@ -40,6 +40,8 @@ ROOT = os.path.dirname(TOOLS)
 DATA = os.path.join(ROOT, "data")
 VYREZY = os.path.join(ROOT, "vyrezy")
 ZDROJE = os.path.join(ROOT, "zdroje")
+sys.path.insert(0, TOOLS)
+import soukromi  # noqa: E402 – společné lhůty ochrany soukromí
 
 MONTHS = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()
 STATUS = {"doc": "doloženo matrikou", "prob": "pravděpodobné", "fam": "údaj od rodiny",
@@ -55,8 +57,8 @@ DATE_TOKEN = re.compile(r"^(?:asi|≈\S*|cca|kolem|před|po|mezi|od|a|do|[\d./�
                         + "|".join(CZ_MONTHS) + r")[,;]?)$")
 NOT_OCCU = ("dcera", "syn ", "vdova", "vdovec", "bratr", "sestra", "manžel", "nemanžel", "provd", "roz.", "žil",
             "bydl", "zemřel", "narozen", "pohřben", "křtěn", "táž osoba")
-PROTECT_DEATH_YEARS = 30    # nedávno zemřelí (stejná lhůta jako u archivu pro úmrtí)
-LIVING_BIRTH_YEARS = 100    # bez úmrtí a narozen v posledních 100 letech = žijící
+PROTECT_DEATH_YEARS = soukromi.UMRTI_LET     # nedávno zemřelí; stejná pravidla jako web (soukromi.py)
+LIVING_BIRTH_YEARS = soukromi.NAROZENI_LET   # bez úmrtí a narozen v posledních 110 letech = může žít
 RECENT_YEARS = 100          # poznámky a příčiny úmrtí jen u lidí starších než ~100 let
 CLOUD = ("Google Drive", "Můj disk", "My Drive", "GoogleDrive", "OneDrive", "Dropbox", "iCloud", "Mobile Documents")
 
