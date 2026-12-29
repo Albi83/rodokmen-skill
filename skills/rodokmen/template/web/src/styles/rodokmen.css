@@ -1,0 +1,13 @@
+/* Rodokmen: jen to, co nemá Rozrod – rozbalovací značky na okrajích karet. */
+.rk .rr-k .st-card { overflow: hidden; }
+.rk-zn { position: absolute; z-index: 2; transform: translate(-50%, -50%); min-width: 1.7rem; padding: .1rem .45rem; border: 1px solid var(--accent); border-radius: 999px;
+  background: var(--paper); color: var(--accent); font: inherit; font-size: .72rem; font-weight: 700; line-height: 1.25; white-space: nowrap; cursor: pointer; }
+.rk-zn:hover, .rk-zn:focus-visible { background: var(--accent); color: var(--paper); }
+.rk-zn.je-nahoru { left: 50%; top: 0; }
+.rk-zn.je-dolu { left: 50%; top: 100%; }
+.rk-zn.je-strany { left: calc(100% - 1.9rem); top: 0; }
+.rk-zn.je-otevreno { border-color: var(--line-strong, #a8987f); color: var(--muted); min-width: 1.35rem; padding: 0 .3rem; }
+.rk .rr-k.je-odkaz .st-card { opacity: .6; border-style: dashed; }
+.rk .rr-pop { padding-top: .35rem; }
+.rk-pocet { font-size: .9rem; }
+@media (max-width: 760px) { .rk-zn { font-size: .8rem; padding: .3rem .55rem; } .rk-zn.je-otevreno { padding: .2rem .5rem; } }

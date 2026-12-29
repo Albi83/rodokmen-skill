@@ -3,10 +3,13 @@
 //  • Vývod – vybraná osoba vlevo, doprava předci; počet sloupců se odvozuje od šířky plátna.
 //  • Rozrod – vybraná osoba nahoře, pod ní všichni známí potomci po mužské i ženské linii (5 generací) s partnery.
 //    Logika je v lib/rozrod-graf.js a lib/rozrod.js, rozložení v lib/rozrod-rozlozeni.js, plátno v scripts/rozrod-platno.ts.
+//  • Rodokmen – vybraná osoba uprostřed, předci nahoru, sourozenci do stran, děti dolů; větve se rozbalují značkami.
+//    Výběr je v lib/rodokmen.js, rozložení v lib/rodokmen-rozlozeni.js, plátno v scripts/rodokmen-platno.ts. (prototyp)
 // Kliknutí na osobu z ní udělá vybranou (strom se přelistuje), druhé kliknutí na vybranou otevře její stránku.
-// Adresa #vyvod/<slug> nebo #rozrod/<slug> jde poslat dál a funguje i tlačítko Zpět v prohlížeči.
+// Adresa #vyvod/<slug> nebo #rozrod/<slug> (u Rodokmenu i s otevřenými větvemi) jde poslat dál a funguje i tlačítko Zpět v prohlížeči.
 import Base from '../layouts/Base.astro';
 import '../styles/rozrod.css';
+import '../styles/rodokmen.css';
 import { people, lineByK, root } from '../lib/data.js';
 import site from '../data/site.json';
 import { sestavGraf } from '../lib/rozrod-graf.js';
@@ -32,25 +35,28 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 ---
 <Base title="Strom" wide>
   <h1 class="st-h1">Strom</h1>
-  <p class="lead st-lead">Klikněte na kohokoli a strom se přelistuje na něj. Ve <strong>vývodu</strong> vidíte jeho předky, v <strong>rozrodu</strong> jeho potomky. Druhým kliknutím na vybranou osobu otevřete její stránku.</p>
+  <p class="lead st-lead">Klikněte na kohokoli a strom se přelistuje na něj. Ve <strong>vývodu</strong> vidíte jeho předky, v <strong>rozrodu</strong> jeho potomky a v <strong>rodokmenu</strong> rodinu kolem něj. Druhým kliknutím na vybranou osobu otevřete její stránku.</p>
 
   <div class="st-bar">
     <div class="st-mode" role="group" aria-label="Pohled">
       <button type="button" data-mode="vyvod" aria-pressed="true">Vývod <span class="muted">· předci</span></button>
       <button type="button" data-mode="rozrod" aria-pressed="false">Rozrod <span class="muted">· potomci</span></button>
+      <button type="button" data-mode="rodokmen" aria-pressed="false">Rodokmen <span class="muted">· celá rodina</span></button>
     </div>
     <button type="button" class="st-home">↺ Zpět na {root.name.split(' ')[0]}</button>
   </div>
   <nav class="st-crumbs" aria-label="Cesta k výchozí osobě"></nav>
   <div class="st-info"></div>
   <div class="st-stage bleed"><div class="st-view"></div></div>
-  <p class="small muted">Barevný proužek = rod. Čárkovaný rámeček = předek, kterého zatím hledáme. Rozrod se posouvá tažením a přibližuje kolečkem nebo dvěma prsty; kdo nemá vlastní stránku, je v něm z poznámek.</p>
+  <p class="small muted">Barevný proužek = rod. Čárkovaný rámeček = předek, kterého zatím hledáme. Rozrod a Rodokmen se posouvají tažením a přibližují kolečkem nebo dvěma prsty; kdo nemá vlastní stránku, je v nich z poznámek.</p>
   <noscript><p class="note">Strom potřebuje zapnutý JavaScript. Všechny osoby najdete i na stránce <a href="/predci/">Předci</a>.</p></noscript>
   <script type="application/json" id="strom-data" set:html={json} />
 </Base>
 
 <script>
   import { rozrodPlatno } from '../scripts/rozrod-platno.ts';
+  import { rodokmenPlatno } from '../scripts/rodokmen-platno.ts';
+  import { vychoziPohled, prepni } from '../lib/rodokmen.js';
   import { kotva, rodiceOsoby } from '../lib/rozrod.js';
 
   type Person = { n: string; y: string; sx: string; rel: string; pl: string; c: string; ln: string; f: string | null; m: string | null;
@@ -70,7 +76,8 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
   const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let mode: 'vyvod' | 'rozrod' = 'vyvod', focus = root;
+  type Mode = 'vyvod' | 'rozrod' | 'rodokmen';
+  let mode: Mode = 'vyvod', focus = root;
   // Rozměry jsou z CSS proměnných stromu. Šířka monitoru ovlivňuje počet
   // generací, nikdy ne šířku jednotlivých kartiček.
   const stage = document.querySelector<HTMLElement>('.st-stage')!;
@@ -97,7 +104,7 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 
   /* ---------- karty ---------- */
   function card(slug: string | null, opts: { cls?: string; label?: string; unknown?: boolean } = {}) {
-    const p = slug ? (mode === 'rozrod' ? G.osoby : V)[slug] : null;   // v rozrodu i osoby bez vlastní stránky
+    const p = slug ? (mode === 'vyvod' ? V : G.osoby)[slug] : null;   // v rozrodu i osoby bez vlastní stránky
     if (!p) return `<div class="st-card is-unknown ${opts.cls ?? ''}"><span class="st-n">${opts.unknown ? 'neznámý' : '?'}</span><span class="st-y">${opts.unknown ? 'v matrice neuveden' : 'zatím hledáme'}</span></div>`;
     const isF = slug === focus;
     return `<button type="button" class="st-card ${isF ? 'is-focus' : ''} ${opts.cls ?? ''}" data-slug="${slug}" style="--c:${p.c || 'var(--line)'}"`
@@ -162,6 +169,12 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
   /* ---------- rozrod ---------- */
   const platno = rozrodPlatno({ graf: G, view, card, esc });
 
+  /* ---------- rodokmen ---------- */
+  const rodokmen = rodokmenPlatno({ graf: G, view, card, esc });
+  let pohled: { osoba: string; otevrene: string[] } = vychoziPohled(G, root);
+  let drz: string | null = null;                              // karta, která má po překreslení zůstat na místě
+  const adresa = (m: Mode, slug: string) => `#${m}/${slug}${m === 'rodokmen' && pohled.osoba === slug ? `/${pohled.otevrene.join(',')}` : ''}`;
+
   /* ---------- cesta, info, vykreslení ---------- */
   function chrome() {
     const path: string[] = P[focus] ? [] : [focus]; let s: string | undefined = P[focus] ? focus : kotva(G, focus) ?? undefined; const seen = new Set<string>();
@@ -169,7 +182,7 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
     path.reverse();
     crumbs.innerHTML = path.map((x, i) => i === path.length - 1 ? `<span aria-current="true">${esc((P[x] ?? G.osoby[x]).n)}</span>` : `<a href="#${mode}/${x}" data-slug="${x}">${esc(P[x].n.split(' ')[0])}</a>`).join('<span class="sep">›</span>');
     const p = P[focus] ?? G.osoby[focus];
-    info.innerHTML = `<span class="st-dot" style="background:${(mode === 'rozrod' ? G.osoby[focus] : p).c || 'var(--line)'}"></span><strong>${esc(p.n)}</strong>`
+    info.innerHTML = `<span class="st-dot" style="background:${(mode === 'vyvod' ? p : G.osoby[focus]).c || 'var(--line)'}"></span><strong>${esc(p.n)}</strong>`
       + `<span class="muted">${esc([p.y, p.rel, p.ln && `rod ${p.ln}`].filter(Boolean).join(' · '))}</span>`
       + (P[focus] ? `<a href="/osoba/${focus}/">Stránka osoby →</a>` : p.t ? `<span class="small muted st-text">${esc(p.t)}</span>` : '');
     document.querySelectorAll<HTMLButtonElement>('.st-mode button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
@@ -193,15 +206,18 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
     lastGenerations = generationCount();
     view.dataset.mode = mode;
     chrome();
-    if (mode === 'vyvod') { view.innerHTML = vyvod(); fitHeight(); requestAnimationFrame(vyLines); } else platno.vykresli(focus);
+    if (mode === 'vyvod') { view.innerHTML = vyvod(); fitHeight(); requestAnimationFrame(vyLines); }
+    else if (mode === 'rodokmen') { if (pohled.osoba !== focus) pohled = vychoziPohled(G, focus); rodokmen.vykresli(pohled, drz, drz); drz = null; }
+    else platno.vykresli(focus);
     stage.scrollLeft = 0;                                      // široký vývod začíná vlevo u vybrané osoby
   }
 
   /* ---------- přelistování ---------- */
   let busy = false;
-  async function go(slug: string, m = mode, dir = 0, push = true) {
+  async function go(slug: string, m: Mode = mode, dir = 0, push = true) {
     if (!G.osoby[slug] || busy) return;
-    if (push) history.pushState(null, '', `#${m}/${slug}`);
+    if (m === 'rodokmen') { if (pohled.osoba !== slug) pohled = vychoziPohled(G, slug); dir = 0; }
+    if (push) history.pushState(null, '', adresa(m, slug));
     const axis = m === 'vyvod' ? 'X' : 'Y', out = -dir * 40;
     if (!reduce && dir && view.animate) {
       busy = true;
@@ -218,28 +234,39 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
 
   document.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
+    const zn = t.closest<HTMLElement>('.rk-zn');
+    if (zn) {   // rozbalit nebo sbalit větev; kliknutá karta zůstane na místě
+      const kdo = zn.dataset.kdo!, klic = zn.dataset.klic!;
+      if (zn.dataset.prechod) { drz = kdo; go(kdo, 'rodokmen'); return; }
+      pohled = prepni(G, pohled, klic);
+      history.pushState(null, '', adresa('rodokmen', focus));
+      rodokmen.vykresli(pohled, kdo, klic);
+      return;
+    }
     const c = t.closest<HTMLElement>('.st-card[data-slug], .st-crumbs a[data-slug], .rr-rodice a[data-slug]');
     if (c) {
       e.preventDefault();
       const s = c.dataset.slug!;
       if (s === focus && c.classList.contains('st-card')) { if (P[s]) location.href = `/osoba/${s}/`; return; }
+      if (mode === 'rodokmen' && c.classList.contains('st-card')) drz = s;
       go(s, mode, dirTo(s));
       return;
     }
     const mb = t.closest<HTMLButtonElement>('.st-mode button');
-    if (mb && mb.dataset.mode !== mode) { go(focus, mb.dataset.mode as 'vyvod' | 'rozrod', 0); return; }
+    if (mb && mb.dataset.mode !== mode) { go(focus, mb.dataset.mode as Mode, 0); return; }
     if (t.closest('.st-home')) go(root, mode, dirTo(root));
   });
 
   function fromHash() {
-    const [m, s] = decodeURIComponent(location.hash.slice(1)).split('/');
-    mode = m === 'rozrod' ? 'rozrod' : 'vyvod';
+    const [m, s, vetve] = decodeURIComponent(location.hash.slice(1)).split('/');
+    mode = m === 'rozrod' || m === 'rodokmen' ? m : 'vyvod';
     focus = s && G.osoby[s] ? s : root;
+    if (mode === 'rodokmen') pohled = vetve === undefined ? vychoziPohled(G, focus) : { osoba: focus, otevrene: vetve.split(',').filter((k) => /^[rsd]:/.test(k) && G.osoby[k.slice(2)]) };
     render();
   }
   addEventListener('popstate', fromHash);
   // po načtení písem a obrázků se hlavička může posunout – výšku stromu spočítat znovu
-  const refit = () => { if (mode === 'vyvod') { fitHeight(); vyLines(); } else platno.zmena(); };
+  const refit = () => { if (mode === 'vyvod') { fitHeight(); vyLines(); } else (mode === 'rozrod' ? platno : rodokmen).zmena(); };
   document.fonts?.ready.then(refit); addEventListener('load', refit);
   let lastGenerations = generationCount();
   const onResize = () => {
@@ -250,7 +277,7 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
     } else if (mode === 'vyvod') {
       fitHeight();
       requestAnimationFrame(vyLines);
-    } else platno.zmena();
+    } else (mode === 'rozrod' ? platno : rodokmen).zmena();
   };
   addEventListener('resize', onResize);
   let lastStageWidth = stage.clientWidth;
