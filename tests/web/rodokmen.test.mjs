@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const lib = new URL('../../skills/rodokmen/template/web/src/lib/', import.meta.url);
-const { vychoziPohled, prepni, sestavRodokmen, projdiVse, vztahPribuzneho } = await import(new URL('rodokmen.js', lib));
+const { vychoziPohled, prepni, sestavRodokmen, projdiVse, vztahPribuzneho, primiPredci } = await import(new URL('rodokmen.js', lib));
 const { rozlozRodokmen } = await import(new URL('rodokmen-rozlozeni.js', lib));
 
 // ---------- malý graf: [otec, matka, ...děti]; žena = jméno končící na „a“ (kromě mužů v MUZI) ----------
@@ -53,7 +53,23 @@ function zkontroluj(p, g = G) {   // nic se nepřekrývá, každá osoba je jedn
   const vod = R.spojnice.flatMap((s) => s.body.slice(1).map((b, i) => [s.svazek, s.body[i], b])).filter(([, a, b]) => a[1] === b[1]);
   for (const [s1, a, b] of vod) for (const [s2, c, d] of vod) if (s1 < s2 && a[1] === c[1])
     assert.ok(Math.min(Math.max(a[0], b[0]), Math.max(c[0], d[0])) - Math.max(Math.min(a[0], b[0]), Math.min(c[0], d[0])) < 1, `čáry ${s1} a ${s2} na sobě v pohledu ${p.otevrene}`);
+  zkontrolujPoradi(R, g, p);
   return R;
+}
+
+/** Rodičovský pár je vždy hned vedle sebe, sourozenci jdou od nejstaršího a svazky jedné osoby v pořadí, jak šly po sobě. */
+function zkontrolujPoradi(R, g, p) {
+  const { w, svazek: mezi } = R.rozmery, kde = ` v pohledu ${p.otevrene}`, deti = {};
+  for (const s of R.spojnice) if (s.druh === 'dite') (deti[s.svazek] ??= []).push([g.svazky[s.svazek].deti.findIndex((d) => d.id === s.dite), s.body.at(-1)[0]]);
+  for (const [s, d] of Object.entries(deti)) assert.deepEqual(d.sort((a, b) => a[1] - b[1]).map((x) => x[0]), d.map((x) => x[0]).sort((a, b) => a - b), `sourozenci ${s}${kde}`);
+  for (const k of R.karty.filter((q) => q.role === 'predek' && q.id)) {   // vedle rodiče stojí jeho partner, nebo prázdné místo druhého rodiče
+    const vedle = R.karty.filter((q) => q.y === k.y && Math.abs(Math.abs(q.x - k.x) - w - mezi) < .01);
+    assert.ok(vedle.some((q) => !q.id || (g.vlastni[k.id] ?? []).some((s) => [g.svazky[s].a, g.svazky[s].b].includes(q.id))), `vedle ${k.id} nestojí partner${kde}`);
+  }
+  for (const k of R.karty.filter((q) => q.id && !q.odkaz && !R.karty.some((z) => z.odkaz && z.id === q.id))) {   // odkaz = svazek je nakreslený u druhého z páru
+    const x = (g.vlastni[k.id] ?? []).map((s) => R.uzly.find((u) => u.svazek === s)?.x).filter((q) => q != null);
+    for (let i = 1; i < x.length; i++) assert.ok(x[i] > x[i - 1], `pořadí svazků ${k.id}${kde}`);
+  }
 }
 
 test('po otevření: partner, děti, rodiče, sourozenci a prarodiče; dál jen značky', () => {
@@ -69,16 +85,42 @@ test('po otevření: partner, děti, rodiče, sourozenci a prarodiče; dál jen 
   zkontroluj(p);
 });
 
-test('ty → předci manželky → zpět: vždy jedna strana, společné děti zůstanou', () => {
+test('předci obou partnerů mohou být otevření zároveň', () => {
   const p = vychoziPohled(G, 'Petr'), z = prepni(G, p, 'r:Jana');
   ma(z, 'Petr', 'Jana', 'Syn', 'Dcera', 'Tchan', 'Tchyna');
-  nema(z, 'Otec', 'Matka', 'Bratr', 'Deda');
-  assert.equal(uzel(z, 'Petr').znacky.nahoru.n, 2);
-  assert.equal(uzel(z, 'Petr').znacky.strany.n, 2);
+  ma(z, 'Otec', 'Matka', 'Bratr', 'Deda');
+  assert.equal(z.osoba, 'Petr');
   zkontroluj(z);
   const s = prepni(G, z, 's:Jana'); ma(s, 'Svagr'); zkontroluj(s);
   const zpet = prepni(G, z, 'r:Petr');
-  ma(zpet, 'Otec', 'Matka', 'Syn'); nema(zpet, 'Tchan', 'Tchyna'); zkontroluj(zpet);
+  nema(zpet, 'Otec', 'Matka', 'Deda'); ma(zpet, 'Tchan', 'Tchyna', 'Syn'); zkontroluj(zpet);
+});
+
+test('všechny větve otevřené najednou: nic se nepřekryje ani nezmizí', () => {
+  for (const id of Object.keys(G.osoby)) {
+    let p = vychoziPohled(G, id);
+    for (;;) {
+      const z = []; projdiVse(sestavRodokmen(G, p).kmen, (u) => z.push(...Object.values(u.znacky).filter((q) => !q.otevreno)));
+      if (!z.length) break;
+      const drive = videt(p); p = prepni(G, p, z[0].klic); ma(p, ...drive);
+    }
+    zkontroluj(p);
+    if (id === 'Petr') assert.equal(videt(p).size, Object.keys(G.osoby).length);
+  }
+});
+
+test('více svazků: dřívější partner vlevo, pozdější vpravo, rodiče zůstanou u sebe a děti pod svým svazkem', () => {
+  const g = graf([['Otec', 'Prvni Zena', 'Starsi'], ['Otec', 'Matka', 'Petr'], ['Otec', 'Treti Zena', 'Mladsi'], ['Jiny', 'Matka', 'Jinak']]);
+  const p = prepni(g, prepni(g, vychoziPohled(g, 'Petr'), 'd:Otec'), 'd:Matka'), R = zkontroluj(p, g), x = (id) => R.karty.find((k) => k.id === id).x;
+  assert.ok(x('Prvni Zena') < x('Otec') && x('Otec') < x('Matka') && x('Matka') < x('Treti Zena'));
+  assert.ok(x('Starsi') < x('Petr') && x('Petr') < x('Mladsi'));
+});
+
+test('přímí předci: obě strany do všech známých generací, po změně osoby znovu, příbuzní ne', () => {
+  assert.deepEqual([...primiPredci(G, 'Petr')].sort(), ['Baba', 'Babka', 'Deda', 'Dedek', 'Matka', 'Otec', 'Prabab', 'Prababa', 'Praded', 'Pradeda', 'Samota']);
+  assert.deepEqual([...primiPredci(G, 'Jana')].sort(), ['Tchan', 'Tchyna']);
+  assert.ok(primiPredci(G, 'Syn').has('Tchan') && primiPredci(G, 'Syn').has('Prababa') && !primiPredci(G, 'Syn').has('Strejda'));
+  assert.equal(primiPredci(G, 'Tchan').size, 0);
 });
 
 test('strýcové a bratranci: do stran i dolů může být otevřeno víc větví', () => {

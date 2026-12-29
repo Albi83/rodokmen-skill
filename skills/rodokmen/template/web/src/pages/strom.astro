@@ -242,6 +242,12 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
       rodokmen.vykresli(pohled, kdo, klic);
       return;
     }
+    if (t.closest('.rk-sbalit')) {   // zpět na základní okolí téže osoby
+      pohled = vychoziPohled(G, focus);
+      history.pushState(null, '', adresa('rodokmen', focus));
+      rodokmen.vykresli(pohled, focus, focus);
+      return;
+    }
     const c = t.closest<HTMLElement>('.st-card[data-slug], .st-crumbs a[data-slug], .rr-rodice a[data-slug]');
     if (c) {
       e.preventDefault();
@@ -257,10 +263,11 @@ const json = JSON.stringify({ P, G, root: root.slug }).replace(/</g, '\\u003c');
   });
 
   function fromHash() {
-    const [m, s, vetve] = decodeURIComponent(location.hash.slice(1)).split('/');
+    const [m, s, vetve] = decodeURIComponent(location.hash.slice(1)).split('/'), drive = mode === 'rodokmen' ? focus : null;
     mode = m === 'rozrod' || m === 'rodokmen' ? m : 'vyvod';
     focus = s && G.osoby[s] ? s : root;
     if (mode === 'rodokmen') pohled = vetve === undefined ? vychoziPohled(G, focus) : { osoba: focus, otevrene: vetve.split(',').filter((k) => /^[rsd]:/.test(k) && G.osoby[k.slice(2)]) };
+    if (mode === 'rodokmen' && focus === drive) drz = focus;   // Zpět a Vpřed mezi rozbaleními: osoba ani měřítko se nepohnou
     render();
   }
   addEventListener('popstate', fromHash);

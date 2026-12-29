@@ -1,161 +1,190 @@
 // Rodokmen, 2. část: souřadnice karet a spojnic pro výběr ze sestavRodokmen(). Nezná genealogii ani DOM.
 //
-// Tvar = kus stromu s vlastní vodorovnou osou: karty, uzly svazků, čáry a obsazená místa po řádcích. Sudý řádek 2g jsou karty
-// generace g, lichý 2g+1 vodorovné spojnice pod nimi. Tvary se k sobě přisouvají tak, aby se v žádném řádku nepřekryly.
-import { urovneSkupin } from './rozrod-rozlozeni.js';
+// 1) Pořadí: každá generace je řada bloků. Blok = člověk se svými partnery (nebo rodičovský pár) a nikdy se nerozdělí.
+//    Sourozenci jsou v řadě od nejstaršího; starší stojí před párem, mladší za ním. Potomci drží stejné pořadí jako jejich rodiče.
+// 2) Polohy: bloky se v řadě posouvají, dokud nejsou spojnice co nejkratší. Pořadí ani nejmenší mezery se při tom nemění,
+//    takže se karty nemohou překrýt, ať je otevřených větví kolik chce.
+// 3) Patra: vodorovné spojnice, které by ležely na sobě, vedou pod sebou v pořadí s nejmenším počtem křížení.
 
 const VYCHOZI = { w: 264, h: 92, mezera: 24, svazek: 40, popisek: 24, krok: 12 };
-const prazdny = () => ({ mista: new Map(), karty: [], uzly: [], cary: [], popisky: [] });
-const zabrat = (t, r, a, b) => { if (!t.mista.has(r)) t.mista.set(r, []); t.mista.get(r).push([a, b]); };
-const posun = (t, d) => ({ mista: new Map([...t.mista].map(([r, m]) => [r, m.map(([a, b]) => [a + d, b + d])])),
-  karty: t.karty.map((k) => ({ ...k, x: k.x + d })), uzly: t.uzly.map((u) => ({ ...u, x: u.x + d })), popisky: t.popisky.map((p) => ({ ...p, x: p.x + d })),
-  cary: t.cary.map((c) => ({ ...c, body: c.body.map(([x, y]) => [x + d, y]) })) });
-const zrcadlo = (t, w) => ({ mista: new Map([...t.mista].map(([r, m]) => [r, m.map(([a, b]) => [-b, -a])])),
-  karty: t.karty.map((k) => ({ ...k, x: -k.x - w })), uzly: t.uzly.map((u) => ({ ...u, x: -u.x })), popisky: t.popisky.map((p) => ({ ...p, x: -p.x - w })),
-  cary: t.cary.map((c) => ({ ...c, body: c.body.map(([x, y]) => [-x, y]) })) });
-const pridej = (a, b) => { for (const [r, m] of b.mista) a.mista.set(r, [...(a.mista.get(r) ?? []), ...m]); for (const q of ['karty', 'uzly', 'cary', 'popisky']) a[q] = a[q].concat(b[q]); return a; };
-const kraj = (m) => [Math.min(...m.map((x) => x[0])), Math.max(...m.map((x) => x[1]))];
-/** O kolik posunout b, aby byl celý vpravo od a. */
-const vpravo = (a, b, mezera) => { let d = -Infinity; for (const [r, m] of b.mista) if (a.mista.has(r)) d = Math.max(d, kraj(a.mista.get(r))[1] + mezera - kraj(m)[0]); return d; };
-/** Nejbližší posun b ke kýžené poloze, při kterém nic nepřekryje. */
-function volne(a, b, mezera) {
-  const zakaz = [];
-  for (const [r, m] of b.mista) for (const [c, d] of a.mista.get(r) ?? []) for (const [e, f] of m) zakaz.push([c - mezera - f, d + mezera - e]);
-  const lze = (x) => zakaz.every(([p, q]) => x <= p + 1e-6 || x >= q - 1e-6);
-  return [0, ...zakaz.flat()].filter(lze).sort((x, y) => Math.abs(x) - Math.abs(y))[0];
-}
 
-/** Pro zrcadlený kus: rodiče se prohodí předem, aby po zrcadlení zůstal otec vlevo. */
-const preklop = (k, vnitrni = false) => k && { ...k, zrc: !k.zrc, ...(vnitrni ? { strana: -k.strana, pred: k.po, po: k.pred } : {}),
-  rodice: k.rodice && { ...k.rodice, otec: preklop(k.rodice.matka, true), matka: preklop(k.rodice.otec, true) } };
+// ---------- řady: Map generace → bloky zleva doprava ----------
+const spoj = (...casti) => { const v = new Map(); for (const c of casti) for (const [g, b] of c) v.set(g, [...(v.get(g) ?? []), ...b]); return v; };
+const odRady = (r, g) => new Map([...r].filter(([q]) => q >= g));
+const nadRadou = (r, g) => new Map([...r].filter(([q]) => q < g));
+const nic = () => new Map();
 
 export function rozlozRodokmen({ kmen }, rozmery = {}) {
   const M = { ...VYCHOZI, ...rozmery };
-  const patra = [];   // skupiny vodorovných spojnic: 0 = k dětem osoby, 1 = k rodičům v kmeni, 2 = ve stromu partnera
+  const kde = new Map(), svazky = [], cary = [], popisky = [];   // kde: uzel → { blok, dx } jeho karty
 
-  /** Osoba, její partneři vpravo a pod nimi děti. x = 0 je levý okraj osoby. */
-  function blok(u, g, role = '', zrc = false) {
-    const t = prazdny(), skupiny = [], deti = prazdny(), uzly = [];
-    t.karty.push({ id: u.id, x: 0, g, uzel: u, odkaz: u.odkaz, role });
-    let x = M.w;
-    const vic = u.svazky.length > 1;
-    u.svazky.forEach((z, i) => {
-      const ux = x + M.svazek / 2, px = x + M.svazek;
-      uzly.push(ux); x = px + (z.partner ? M.w : 0);
-      t.uzly.push({ svazek: z.id, x: ux, g, poradi: vic ? i + 1 : 0, typ: z.svazek.typ, nejiste: z.svazek.nejiste });
-      if (z.partner) {
-        t.karty.push({ id: z.partner.id, x: px, g, uzel: z.partner, odkaz: z.partner.odkaz, role: 'partner' });
-        t.popisky.push({ svazek: z.svazek, x: px, g, poradi: vic ? i + 1 : 0 });
+  /**
+   * Blok v řadě g. vlevo a vpravo = další svazky [{ z, u }] (u = čí je to partner), uprostřed jeden člověk nebo pár s hlavním svazkem.
+   * Vrací blok; svazky s dětmi zapíše do `svazky`, spojnice partnerů do `cary`.
+   */
+  function novyBlok(g, stred, hlavni, vlevo, vpravo) {
+    const b = { g, karty: [], sirka: 0, klice: new Set(), x: 0 };
+    const karta = (uzel, role) => { const k = { id: uzel?.id ?? null, uzel, odkaz: !!uzel?.odkaz, role, dx: b.sirka }; b.karty.push(k); if (uzel) kde.set(uzel, { blok: b, dx: b.sirka }); b.sirka += M.w; return k; };
+    const uzelSvazku = (z, poradi) => { const s = { id: z.svazek.id, svazek: z.svazek, poradi, blok: b, dx: b.sirka + M.svazek / 2, deti: [] }; b.sirka += M.svazek; svazky.push(s); return s; };
+    const cekaji = [];
+    for (const { z, u } of vlevo) { const p = z.partner && karta(z.partner, 'partner'); cekaji.push({ z, u, p, s: uzelSvazku(z, z.poradi), strana: -1 }); }
+    const prvni = karta(stred[0].uzel, stred[0].role);
+    if (hlavni) {
+      const s = uzelSvazku({ svazek: hlavni.svazek }, hlavni.poradi), druhy = karta(stred[1].uzel, stred[1].role);
+      cary.push({ druh: 'svazek', s, blok: b, body: [[prvni.dx + M.w, ['pul']], [druhy.dx, ['pul']]] });
+      if (prvni.id && druhy.id) popisky.push({ svazek: hlavni.svazek, blok: b, dx: druhy.dx, poradi: hlavni.poradi });
+      hlavni.s = s;
+    }
+    for (const { z, u } of vpravo) { const s = uzelSvazku(z, z.poradi); cekaji.push({ z, u, s, p: z.partner && karta(z.partner, 'partner'), strana: 1 }); }
+    // spojnice k dalším partnerům: k sousedovi rovně, přes jiné karty obloukem nad nimi
+    const kolikaty = new Map();
+    let oblouk = 0;
+    for (const { z, u, p, s, strana } of strana1(cekaji)) {
+      const kraj = kde.get(u).dx + (strana > 0 ? M.w : 0), soused = Math.abs(s.dx - kraj) <= M.svazek / 2 + .01, cil = p ? p.dx + (strana > 0 ? 0 : M.w) : s.dx;
+      let body = [[kraj, ['pul']], [cil, ['pul']]];
+      if (!soused) {
+        const klic = `${u.id} ${strana}`, n = (kolikaty.get(klic) ?? 0) + 1, i = ++oblouk;
+        kolikaty.set(klic, n);
+        const rx = kraj - strana * Math.min(14 * n, M.w / 2 - 14);
+        body = [[rx, ['karta']], [rx, ['oblouk', i]], [s.dx, ['oblouk', i]], [s.dx, ['pul']], [cil, ['pul']]];
       }
-      const rx = M.w - Math.min(14, M.w / 2 / u.svazky.length) * i;
-      const body = i ? [[rx, [g, 'karta']], [rx, [g, 'oblouk', i]], [ux, [g, 'oblouk', i]], [ux, [g, 'pul']]] : [[M.w, [g, 'pul']], [ux, [g, 'pul']]];
-      if (z.partner) body.push([px, [g, 'pul']]);
-      if (z.partner || z.deti.length) t.cary.push({ druh: 'svazek', svazek: z.id, typ: z.svazek.typ, nejiste: z.svazek.nejiste, body });
-      if (!z.deti.length) return;
-      const s = { x: ux, z, deti: [] };
-      z.deti.forEach((d, j) => {
-        const b = blok(d, g + 1, '', zrc), p = deti.karty.length ? vpravo(deti, b, j ? M.mezera : Math.max(M.mezera, M.svazek)) : 0;
-        pridej(deti, posun(b, p));
-        s.deti.push({ d, x: p + M.w / 2 });
-      });
-      s.min = Math.min(...s.deti.map((d) => d.x)); s.max = Math.max(...s.deti.map((d) => d.x));
-      skupiny.push(s);
-    });
-    zabrat(t, 2 * g, 0, x);
-    if (skupiny.length) {
-      let p = skupiny.reduce((a, s) => a + s.x - (s.min + s.max) / 2, 0) / skupiny.length;
-      p += volne(t, posun(deti, p), M.mezera);   // předci partnerů dětí stojí ve stejné řadě jako tahle osoba
-      pridej(t, posun(deti, p));
-      for (const s of skupiny) { s.min += p; s.max += p; for (const d of s.deti) d.x += p; }
-      const ur = urovneSkupin(skupiny);
-      skupiny.forEach((s, i) => {
-        zabrat(t, 2 * g + 1, Math.min(s.min, s.x), Math.max(s.max, s.x));
-        const patro = patra.push(0);
-        for (const d of s.deti) t.cary.push({ druh: 'dite', patro, svazek: s.z.id, dite: d.d.id, nejiste: d.d.nejiste, body: [[s.x, [g, 'pul']], [s.x, [g, 'pod', ur[i]]], [d.x, [g, 'pod', ur[i]]], [d.x, [g + 1, 'karta']]] });
-      });
+      if (p || z.deti.length) cary.push({ druh: 'svazek', s, blok: b, body });
+      if (p) popisky.push({ svazek: z.svazek, blok: b, dx: p.dx, poradi: z.poradi });
     }
-    // Předci partnerů: každý strom stojí nad svým partnerem a má vlastní patro spojnic.
-    let v = t;
-    for (const { partner } of u.svazky) if (partner?.strom) {
-      v = nadOsobou(v, zrc ? preklop(partner.strom) : partner.strom, g, prazdny(), v.karty.find((q) => q.uzel === partner).x, true);
-      v = posun(v, -v.karty.find((q) => q.uzel === u).x);
-    }
-    return v;
+    return b;
+  }
+  const strana1 = (c) => [...c.filter((x) => x.strana < 0).reverse(), ...c.filter((x) => x.strana > 0)];   // bližší partneři mají nižší oblouk
+
+  const najdi = (z, b) => svazky.find((s) => s.svazek === z.svazek && s.blok === b);
+  const dite = (s, uzel, nejiste = uzel.nejiste) => { s.deti.push({ uzel, nejiste }); kde.get(uzel).blok.klice.add(s); };
+  /** Děti svazku: každé je blok se vším, co je pod ním a nad jeho partnery. */
+  const detiSvazku = (z, b) => spoj(...z.deti.map((d) => { const r = cely(blok(d, b.g + 1)); dite(najdi(z, b), d); return r; }));
+
+  /** Člověk s partnery a potomky. pred / po = příbuzní partnerů, kteří patří vlevo / vpravo. */
+  function blok(u, g, role = '') {
+    const b = novyBlok(g, [{ uzel: u, role }], null, [], u.svazky.map((z) => ({ z, u })));
+    const deti = u.svazky.map((z) => detiSvazku(z, b));
+    const stromy = u.svazky.filter((z) => z.partner?.strom).map((z) => nad(z.partner.strom, g));
+    return { pred: spoj(...stromy.map((t) => t.starsi)), jadro: spoj(new Map([[g, [b]]]), ...deti), po: spoj(...stromy.flatMap((t) => [t.vlevo, t.nahore, t.vpravo])) };
+  }
+  const cely = (x) => spoj(x.pred, x.jadro, x.po);
+
+  /**
+   * Všechno kolem osoby kmene kromě jejího vlastního bloku (ten kreslí volající, protože je v něm i její partner).
+   *   starsi = starší sourozenci, vlevo a vpravo = ostatní v její řadě a níž, nahore = řady nad ní
+   */
+  function nad(k, g) {
+    if (!k?.rodice) return { starsi: nic(), vlevo: nic(), nahore: nic(), vpravo: nic() };
+    const { otec, matka } = k.rodice, h = g - 1;
+    const dalsi = (r) => (r?.uzel.svazky ?? []).map((z) => ({ z, u: r.uzel }));
+    // partneři z dřívějších svazků stojí vlevo, z pozdějších vpravo: pár zůstane u sebe a pořadí svazků je zleva doprava
+    const vse = [...dalsi(matka), ...dalsi(otec)], vlevo = vse.filter((x) => x.z.drive), vpravo = [...dalsi(otec), ...dalsi(matka)].filter((x) => !x.z.drive);
+    const cislo = (r) => (r?.uzel.svazky.length ? 1 : 0);
+    const hlavni = { svazek: k.rodice.svazek, poradi: cislo(otec) + cislo(matka) === 1 ? (cislo(otec) ? k.rodice.poradiOtce : k.rodice.poradiMatky) : 0 };
+    const b = novyBlok(h, [{ uzel: otec?.uzel, role: otec ? 'predek' : 'otec' }, { uzel: matka?.uzel, role: matka ? 'predek' : 'matka' }], hlavni, vlevo, vpravo);
+    const starsi = spoj(...k.pred.map((u) => cely(blok(u, g)))), mladsi = spoj(...k.po.map((u) => cely(blok(u, g))));
+    for (const u of [...k.pred, null, ...k.po]) if (u) dite(hlavni.s, u); else k.cekaNaBlok = () => dite(hlavni.s, k.uzel, k.nejiste);
+    const polo = (co) => spoj(...co.map(({ z }) => detiSvazku(z, b)));
+    const A = nad(otec, h), B = nad(matka, h);
+    for (const r of [otec, matka]) r?.cekaNaBlok?.();
+    const stromy = (co) => co.filter(({ z }) => z.partner?.strom).map(({ z }) => { const t = nad(z.partner.strom, h); z.partner.strom.cekaNaBlok?.(); return t; });
+    const L = stromy(vlevo), P = stromy(vpravo);
+    const pred = spoj(A.vlevo, A.starsi, ...L.flatMap((t) => [t.vlevo, t.starsi, t.nahore]), B.starsi, ...P.map((t) => t.starsi), A.nahore);
+    const po = spoj(A.vpravo, ...L.map((t) => t.vpravo), ...P.flatMap((t) => [t.vlevo, t.nahore, t.vpravo]), B.vlevo, B.nahore, B.vpravo);
+    return { starsi, vlevo: spoj(odRady(pred, g), polo(vlevo)), nahore: spoj(nadRadou(pred, g), new Map([[h, [b]]]), nadRadou(po, g)), vpravo: spoj(mladsi, polo(vpravo), odRady(po, g)) };
   }
 
-  /** Osoba kmene, její sourozenci a všichni předci nad ní. `prekazka` = co už je nakreslené níž (jen kvůli místu). x = 0 je levý okraj osoby. */
-  function vetev(k, g, prekazka) {
-    let t = blok(k.uzel, g, k === kmen ? 'vychozi' : 'predek', !!k.zrc !== k.strana < 0);
-    if (k.strana < 0) t = posun(zrcadlo(t, M.w), M.w);   // u otce další partneři vlevo, ať vpravo zůstane matka
-    t = nadOsobou(t, k, g, prekazka, t.karty.find((q) => q.uzel === (k.kotva === k.uzel.id ? k.uzel : k.uzel.svazky.find((s) => s.partner?.id === k.kotva).partner)).x);
-    return posun(t, -t.karty.find((q) => q.uzel === k.uzel).x);   // zase vztaženo k osobě
-  }
+  const X = blok(kmen.uzel, 0, 'vychozi'), K = nad(kmen, 0);
+  kmen.cekaNaBlok?.();
+  for (const [u] of [...kde]) for (const z of u.svazky ?? []) z.partner?.strom?.cekaNaBlok && !svazky.some((s) => s.deti.some((d) => d.uzel === z.partner)) && z.partner.strom.cekaNaBlok();
+  const rady = [...spoj(K.vlevo, K.starsi, X.pred, K.nahore, X.jadro, K.vpravo, X.po)].sort(([a], [b]) => a - b);
 
-  /** K hotovému kusu t přidá sourozence a předky osoby, jejíž karta začíná na kx. `partnera` = strom partnera příbuzného. */
-  function nadOsobou(t, k, g, prekazka, kx, partnera = false) {
-    const deti = [{ id: k.kotva, x: kx + M.w / 2, nejiste: k.nejiste }];
-    const kolem = () => pridej(pridej(prazdny(), prekazka), t);
-    for (const s of [...k.pred].reverse()) { const b = blok(s, g, '', k.zrc), p = -vpravo(zrcadlo(kolem(), 0), zrcadlo(b, 0), M.mezera); pridej(t, posun(b, p)); deti.push({ id: s.id, x: p + M.w / 2, nejiste: s.nejiste }); }
-    for (const s of k.po) { const b = blok(s, g, '', k.zrc), p = vpravo(kolem(), b, M.mezera); pridej(t, posun(b, p)); deti.push({ id: s.id, x: p + M.w / 2, nejiste: s.nejiste }); }
-    if (!k.rodice) return t;
+  umisti(rady.map(([, b]) => b), svazky, kde, M);
 
-    const xs = deti.map((d) => d.x), stred = (Math.min(...xs) + Math.max(...xs)) / 2, { svazek } = k.rodice;
-    zabrat(t, 2 * g - 1, Math.min(...xs), Math.max(...xs));
-    const pod = pridej(pridej(prazdny(), prekazka), t);
-    const lx = stred - M.svazek / 2 - M.w, px = stred + M.svazek / 2;
-    const nikdo = (role) => { const q = prazdny(); q.karty.push({ id: null, x: 0, g: g - 1, role }); zabrat(q, 2 * g - 2, 0, M.w); return q; };
-    const L = posun(k.rodice.otec ? vetev(k.rodice.otec, g - 1, posun(pod, -lx)) : nikdo(k.zrc ? 'matka' : 'otec'), lx);
-    let P = posun(k.rodice.matka ? vetev(k.rodice.matka, g - 1, posun(pod, -px)) : nikdo(k.zrc ? 'otec' : 'matka'), px);
-    P = posun(P, Math.max(0, vpravo(L, P, M.mezera)));
-    const vlevoX = L.karty.find((q) => (k.rodice.otec ? q.uzel === k.rodice.otec.uzel : !q.id && q.g === g - 1)).x + M.w, vpravoX = P.karty.find((q) => (k.rodice.matka ? q.uzel === k.rodice.matka.uzel : !q.id && q.g === g - 1)).x;
-    const uzel = (vlevoX + vpravoX) / 2;
-    const nad = pridej(pridej(prazdny(), L), P);
-    // Mezi rodiči může stát rodina sourozence prarodičů: pak spojnice vede pod kartami, ne skrz ně.
-    const patro = patra.push(partnera ? 2 : 1);
-    if (partnera) zabrat(nad, 2 * g - 2, vlevoX, vpravoX);
-    const d = uzel - stred + volne(nad, posun(pod, uzel - stred), M.mezera);
-    t = posun(t, d);
-    const mezi = [...nad.karty, ...t.karty].some((q) => q.g === g - 1 && q.x + M.w > vlevoX && q.x < vpravoX);
-    for (const q of deti) q.x += d;
-    const y = mezi ? [g - 1, 'pod', 0] : [g - 1, 'pul'], bar = [g - 1, 'pod', mezi ? 1 : 0];
-    pridej(t, nad);
-    zabrat(t, 2 * g - 1, Math.min(uzel, ...deti.map((q) => q.x)), Math.max(uzel, ...deti.map((q) => q.x)));
-    t.cary.push({ druh: 'svazek', patro, svazek: svazek.id, typ: svazek.typ, nejiste: svazek.nejiste, body: mezi
-      ? [[vlevoX, [g - 1, 'pul']], [vlevoX + M.mezera / 2, [g - 1, 'pul']], [vlevoX + M.mezera / 2, y], [vpravoX - M.mezera / 2, y], [vpravoX - M.mezera / 2, [g - 1, 'pul']], [vpravoX, [g - 1, 'pul']]]
-      : [[vlevoX, y], [vpravoX, y]] });
-    t.uzly.push({ svazek: svazek.id, x: uzel, g: g - 1, pod: mezi, patro, poradi: 0, typ: svazek.typ, nejiste: svazek.nejiste });
-    if (k.rodice.matka && k.rodice.otec) t.popisky.push({ svazek, x: vpravoX, g: g - 1, poradi: 0 });
-    for (const q of deti) t.cary.push({ druh: 'dite', patro, svazek: svazek.id, dite: q.id, nejiste: q.nejiste, body: [[uzel, y], [uzel, bar], [q.x, bar], [q.x, [g, 'karta']]] });
-    return t;
-  }
+  // ---------- patra vodorovných spojnic ----------
+  const xS = (s) => s.blok.x + s.dx, xD = (d) => { const q = kde.get(d.uzel); return q.blok.x + q.dx + M.w / 2; };
+  const patra = {};
+  for (const [g] of rady) patra[g] = srovnejPatra(svazky.filter((s) => s.blok.g === g && s.deti.length).map((s) => { const deti = s.deti.map(xD), x = xS(s); return { s, x, deti, a: Math.min(x, ...deti), z: Math.max(x, ...deti) }; }));
 
-  const t = vetev(kmen, 0, prazdny());
-  // ---------- patra spojnic: skupina, která by ležela na jiné čáře, jde o patro níž; stromy partnerů ustupují ostatním ----------
-  const obsazeno = {}, posunPatra = {};
-  for (const n of patra.map((_, i) => i + 1).sort((x, y) => patra[x - 1] - patra[y - 1])) {
-    const b = t.cary.filter((c) => c.patro === n).flatMap((c) => c.body.filter(([, [, co]]) => co === 'pod'));
-    if (!b.length) continue;
-    const g = b[0][1][0], xs = b.map(([x]) => x), is = b.map(([, [, , i]]) => i);
-    const u = { a: Math.min(...xs), z: Math.max(...xs), od: Math.min(...is), po: Math.max(...is) };
-    let i = 0;
-    const kryje = () => (obsazeno[g] ?? []).find((o) => o.a <= u.z + 1 && o.z >= u.a - 1 && o.od <= u.po + i && o.po >= u.od + i);
-    for (let o; (o = kryje());) i = o.po + 1 - u.od;
-    (obsazeno[g] ??= []).push({ ...u, od: u.od + i, po: u.po + i }); posunPatra[n] = i;
-  }
-  for (const c of t.cary) if (c.patro) c.body = c.body.map(([x, [g, co, i]]) => [x, co === 'pod' ? [g, co, i + posunPatra[c.patro]] : [g, co, i]]);
   // ---------- výšky řádků ----------
-  const radky = [...new Set(t.karty.map((k) => k.g))].sort((a, b) => a - b), R = {};
-  for (const g of radky) R[g] = { oblouku: 0, urovni: 0 };
-  for (const c of t.cary) for (const [, [g, co, i]] of c.body) { if (co === 'oblouk') R[g].oblouku = Math.max(R[g].oblouku, i); if (co === 'pod') R[g].urovni = Math.max(R[g].urovni, i + 1); }
+  const R = {};
   let y = 0;
-  for (const g of radky) { const r = R[g]; r.y = y + (r.oblouku ? (r.oblouku + 1) * M.krok : 0); y = r.y + M.h + M.popisek + (r.urovni ? (r.urovni + 1) * M.krok : 0); }
-  const vyskaBodu = ([g, co, i = 0]) => ({ karta: R[g].y, pul: R[g].y + M.h / 2, oblouk: R[g].y - M.krok * i, pod: R[g].y + M.h + M.popisek + M.krok * (i + .5) })[co];
-  const [min, max] = [Math.min(...t.karty.map((k) => k.x)), Math.max(...t.karty.map((k) => k.x + M.w))];
+  for (const [g] of rady) {
+    const oblouku = Math.max(0, ...cary.filter((c) => c.blok.g === g).flatMap((c) => c.body.map(([, [co, i]]) => (co === 'oblouk' ? i : 0))));
+    R[g] = { y: y + (oblouku ? (oblouku + 1) * M.krok : 0) };
+    y = R[g].y + M.h + M.popisek + (patra[g].length ? (patra[g].pocet + 1) * M.krok : 0);
+  }
+  const vyska = (g, [co, i = 0]) => ({ karta: R[g].y, pul: R[g].y + M.h / 2, oblouk: R[g].y - M.krok * i, pod: R[g].y + M.h + M.popisek + M.krok * (i + .5) })[co];
+  const bloky = rady.flatMap(([, b]) => b), min = Math.min(...bloky.map((b) => b.x)), max = Math.max(...bloky.map((b) => b.x + b.sirka));
+  const spojnice = cary.map(({ s, blok: b, body }) => ({ druh: 'svazek', svazek: s.id, typ: s.svazek.typ, nejiste: s.svazek.nejiste, body: body.map(([x, q]) => [b.x + x - min, vyska(b.g, q)]) }));
+  for (const [g] of rady) for (const { s, x, patro } of patra[g]) for (const d of s.deti) {
+    const dx = xD(d), p = vyska(g, ['pod', patro]);
+    spojnice.push({ druh: 'dite', svazek: s.id, dite: d.uzel.id, nejiste: d.nejiste, body: [[x - min, vyska(g, ['pul'])], [x - min, p], [dx - min, p], [dx - min, R[g + 1].y]] });
+  }
   return {
-    karty: t.karty.map((k) => ({ ...k, x: k.x - min, y: R[k.g].y })),
-    uzly: t.uzly.map((u) => ({ ...u, x: u.x - min, y: vyskaBodu(u.pod ? [u.g, 'pod', posunPatra[u.patro] ?? 0] : [u.g, 'pul']) })),
-    popisky: t.popisky.map((p) => ({ ...p, x: p.x - min, y: R[p.g].y + M.h })),
-    spojnice: t.cary.map((c) => ({ ...c, body: c.body.map(([x, q]) => [x - min, vyskaBodu(q)]) })),
-    generace: radky.map((g) => ({ g, y: R[g].y, h: M.h })), sirka: max - min, vyska: R[radky.at(-1)].y + M.h + M.popisek, rozmery: M,
+    karty: bloky.flatMap((b) => b.karty.map(({ dx, ...k }) => ({ ...k, g: b.g, x: b.x + dx - min, y: R[b.g].y }))),
+    uzly: svazky.filter((s) => s.svazek && cary.some((c) => c.s === s)).map((s) => ({ svazek: s.id, x: xS(s) - min, y: vyska(s.blok.g, ['pul']), g: s.blok.g, poradi: s.poradi, typ: s.svazek.typ, nejiste: s.svazek.nejiste })),
+    popisky: popisky.map((p) => ({ svazek: p.svazek, poradi: p.poradi, g: p.blok.g, x: p.blok.x + p.dx - min, y: R[p.blok.g].y + M.h })),
+    spojnice, generace: rady.map(([g]) => ({ g, y: R[g].y, h: M.h })), sirka: max - min, vyska: R[rady.at(-1)[0]].y + M.h + M.popisek, rozmery: M,
   };
+}
+
+/** Vodorovné polohy bloků: co nejkratší spojnice při pevném pořadí a mezerách. Střídavě se srovnává řada po řadě. */
+function umisti(rady, svazky, kde, M) {
+  const mezi = (a, b) => ([...a.klice].some((s) => b.klice.has(s)) ? M.mezera : 2 * M.mezera);
+  for (const r of rady) {
+    let x = 0;
+    r.forEach((b, i) => { b.vazby = []; b.od = x = i ? x + r[i - 1].sirka + mezi(r[i - 1], b) : 0; });   // od = nejlevější poloha v řadě
+    const cela = x + r.at(-1).sirka;
+    for (const b of r) b.x = b.od - cela / 2;
+  }
+  for (const s of svazky) {
+    const deti = s.deti.map((d) => kde.get(d.uzel));
+    for (const q of deti) {
+      const a = { blok: s.blok, dx: s.dx }, b = { blok: q.blok, dx: q.dx + M.w / 2 };
+      a.blok.vazby.push([a.dx, b, 1]); b.blok.vazby.push([b.dx, a, 1]);
+    }
+    for (let i = 1; i < deti.length; i++) if (deti[i].blok !== deti[i - 1].blok) {   // sourozenci drží u sebe
+      deti[i].blok.vazby.push([deti[i].dx, deti[i - 1], .2]); deti[i - 1].blok.vazby.push([deti[i - 1].dx, deti[i], .2]);
+    }
+  }
+  for (let kolo = 0; kolo < 240; kolo++) {
+    let zmena = 0;
+    for (const r of kolo % 2 ? rady : [...rady].reverse()) {
+      const hromady = [];   // sousední bloky, které na sebe tlačí, se posouvají společně
+      for (const b of r) {
+        let vaha = 1e-7, soucet = 1e-7 * b.x;
+        for (const [dx, k, w] of b.vazby) { const cil = k.blok.x + k.dx - dx, v = w / (Math.abs(cil - b.x) + 40); vaha += v; soucet += v * cil; }
+        let h = { bloky: [b], vaha, soucet: soucet - vaha * b.od };
+        while (hromady.length && hromady.at(-1).soucet / hromady.at(-1).vaha >= h.soucet / h.vaha) {
+          const p = hromady.pop();
+          h = { bloky: [...p.bloky, ...h.bloky], vaha: p.vaha + h.vaha, soucet: p.soucet + h.soucet };
+        }
+        hromady.push(h);
+      }
+      for (const h of hromady) for (const b of h.bloky) { const x = h.soucet / h.vaha + b.od; zmena = Math.max(zmena, Math.abs(x - b.x)); b.x = x; }
+    }
+    if (kolo > 12 && zmena < .2) break;
+  }
+  for (const r of rady) r.forEach((b, i) => { b.x = Math.round(b.x); if (i) b.x = Math.max(b.x, r[i - 1].x + b.od - r[i - 1].od); });
+}
+
+/** Rozdělí vodorovné čáry jedné řady do pater, aby neležely na sobě a co nejméně se křížily se svislými. */
+function srovnejPatra(cary) {
+  const uvnitr = (x, c) => x > c.a + 1 && x < c.z - 1, kryji = (p, q) => p.a <= q.z + 4 && q.a <= p.z + 4, rovna = (c) => c.z - c.a < 1;
+  // kolik křížení vznikne, když p vede nad q (svislice dětí p protnou q, svislice rodičů q protne p; totožné svislice by splynuly)
+  const cena = (p, q) => (kryji(p, q) ? p.deti.filter((x) => uvnitr(x, q)).length + (uvnitr(q.x, p) ? 1 : 0) + 1000 * p.deti.filter((x) => Math.abs(x - q.x) < 4).length : 0);
+  const poradi = [];
+  for (const c of cary.filter((q) => !rovna(q)).sort((p, q) => q.z - q.a - (p.z - p.a))) {
+    let nej = 0, nejCena = Infinity;
+    for (let i = 0; i <= poradi.length; i++) {
+      const v = poradi.reduce((n, q, j) => n + (j < i ? cena(q, c) : cena(c, q)), 0);
+      if (v < nejCena) { nejCena = v; nej = i; }
+    }
+    poradi.splice(nej, 0, c);
+  }
+  poradi.forEach((c, i) => { c.patro = Math.max(-1, ...poradi.slice(0, i).filter((q) => kryji(q, c)).map((q) => q.patro)) + 1; });
+  for (const c of cary) c.patro ??= 0;
+  cary.pocet = Math.max(0, ...cary.map((c) => c.patro)) + 1;
+  return cary;
 }
