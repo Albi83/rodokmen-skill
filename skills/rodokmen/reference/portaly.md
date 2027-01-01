@@ -67,8 +67,8 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
   v projektu je otevři znovu, mohou se změnit): nástroj AI smí používat prohlížeč snímků, když dodrží omezení rychlosti.
   Skripty, AI mimo prohlížeč a hromadné stahování jsou zakázané. Kopírovat snímky jde jen vestavěným exportem pro registrované
   uživatele, po vybraných snímcích a v denním limitu, pro soukromé studium; **rozšiřovat a zveřejňovat se nesmí** (výřezy
-  nepatří na veřejný web). Že na export klikne AI za uživatele, podmínky výslovně neřeší: řekni to uživateli a exportuj,
-  až souhlasí. Okno s podmínkami a přihlášení vyřizuje uživatel sám.
+  nepatří na veřejný web). Vestavěný export je součást prohlížeče snímků, smíš na něj tedy kliknout za uživatele, když dodržíš
+  omezení rychlosti a limity. Okno s podmínkami a přihlášení vyřizuje uživatel sám.
 - **Export v prohlížeči uživatele (výchozí způsob).** Potřebuje Claude in Chrome v Chromu nebo Edge s profilem, kde je
   uživatel do DigiArchivu přihlášený (ne anonymní okno, ne vestavěný prohlížeč). Jen nálezy pro doklad, nikdy kvůli prohledávání knihy.
   1. Otevři `https://digi.ceskearchivy.cz/<kniha>/<snímek>` a počkej 20 s.
@@ -83,7 +83,7 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
     mohl proběhnout. Do okna nepiš text, písmena jsou klávesové zkratky.
   - Výřez dělej z exportu (`vyrez.py`); pruh s citací posouvá souřadnice, počítej je z exportovaného obrázku.
   - Při 403, 429, 503 nebo varování hned přestaň (SKILL.md → Šetrně k archivům).
-- **Záloha: export uloží uživatel.** Když rozšíření není, uživatel nesouhlasí nebo export nejde, dej mu seznam: odkaz na snímek,
+- **Záloha: export uloží uživatel.** Když rozšíření není, uživatel to nechce nebo export nejde, dej mu seznam: odkaz na snímek,
   název souboru, co na něm je. Snímky uloží stejným vestavěným exportem do `pracovni/`. Jinak FamilySearch níže.
 - **Jiná cesta: FamilySearch.** Katalog má knihy SOA Třeboň po farách („Czech Republic, <okres>, <fara>, church records“,
   autor „State Regional Archive. Třeboň“), snímky po přihlášení. Svazky s posledním zápisem po ~1925 jsou zamčené

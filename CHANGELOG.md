@@ -1,8 +1,8 @@
 ## Nevydáno
 
 **Změny**
-- SOA Třeboň: obrázky zápisů získává Claude vestavěným exportem archivu v přihlášeném Chromu nebo Edge (se souhlasem uživatele,
-  po jednom, v limitech archivu). Ruční export uživatelem je záloha. Ukládání snímků obrazovky z DigiArchivu návod už neradí.
+- SOA Třeboň: obrázky zápisů získává Claude vestavěným exportem archivu v přihlášeném Chromu nebo Edge (po jednom,
+  v limitech archivu). Ruční export uživatelem je záloha. Ukládání snímků obrazovky z DigiArchivu návod už neradí.
 
 ## 0.14.1 – 29. 12. 2026
 
