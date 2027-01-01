@@ -64,7 +64,8 @@ s přepisem a překladem, „Co hledáme“ a deník hledání. **[Podívejte se
   Tyto archivy stahovací nástroje nepouštějí, Claude proto čte matriky přímo v jejich prohlížeči. Instalace
   v Claude Code: `/plugin install playwright@claude-plugins-official`, pak restart. Bez něj můžete Claudovi
   posílat snímky obrazovky sami. Pro Prahu (AHMP) a severní Moravu a Slezsko (ZA Opava) je potřeba rozšíření
-  Claude in Chrome.
+  Claude in Chrome. Pro obrázky ze SOA Třeboň taky (Chrome nebo Edge s vaším přihlášením do DigiArchivu), jinak je
+  z archivu exportujete sami.
 - Volitelně účet na [Cloudflare](https://www.cloudflare.com) (zdarma, založíte ho při zveřejnění), pokud chcete web zveřejnit pro rodinu.
 
 ## S jakými modely to vzniklo
@@ -149,7 +150,7 @@ skills/rodokmen/
   postup přes Matriculu.
 - **Jen přes prohlížeč:** střední Čechy (SOA Praha, eBadatelna – i urbáře a gruntovní knihy), jižní Čechy
   (SOA Třeboň) a Morava (MZA Brno) – tyto archivy od listopadu 2026 stahovací nástroje odmítají, Claude proto
-  zápis přiblíží v jejich prohlížeči a uloží snímek obrazovky. Opava taky přes prohlížeč. Funguje to, ale je to
+  zápis přiblíží v jejich prohlížeči a uloží snímek obrazovky, u Třeboně vestavěný export archivu. Opava taky přes prohlížeč. Funguje to, ale je to
   pomalejší.
 - U úředníků, vojáků a lékařů hledá i v **dobových novinách** (ANNO, Kramerius) – kariéra, vyznamenání, parte.
 - Umí načíst **rodinný strom z MyHeritage** a dalších služeb (export GEDCOM, z MyHeritage i zálohu stromu z programu

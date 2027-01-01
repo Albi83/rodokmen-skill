@@ -7,7 +7,7 @@ Matriky jsou online u osmi státních archivů – podle toho, **kde předci ži
 | SOA Zámrsk | východní Čechy (Hradecký a Pardubický kraj) | ARON – aron.vychodoceskearchivy.cz | **ano – hotové nástroje** |
 | SOA Praha | střední Čechy | eBadatelna – ebadatelna.soapraha.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 zakazuje (postup níže; i urbáře a gruntovní knihy) |
 | SOA Plzeň | západní Čechy | Porta fontium – portafontium.eu | **ano – nástroj `portafontium.py`** |
-| SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá (postup níže) |
+| SOA Třeboň | jižní Čechy | digi.ceskearchivy.cz | **jen v prohlížeči** – archiv nástroj od 2. 11. 2026 odmítá; obrázky vestavěným exportem (postup níže) |
 | SOA Litoměřice | severní Čechy | Digitální badatelna – digi.soalitomerice.cz | **částečně – `soal_zoomify.py`** (knihu najdi v prohlížeči) |
 | AHMP | hl. m. Praha | do 30. 11. 2026 katalog.ahmp.cz, pak Archivní katalog digi.ahmp.cz/pragapublica | **do 30. 11. 2026 `ahmp_search.sh`, `ahmp_scan.py`**, pak jen v prohlížeči (Claude in Chrome, postup jako ZA Opava) |
 | MZA Brno | jižní Morava, Vysočina z části | Acta Publica – www.mza.cz/actapublica | **jen v prohlížeči** – snímek obrazovky přiblíženého zápisu (postup níže) |
@@ -53,23 +53,38 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
 
 ## SOA Třeboň (digi.ceskearchivy.cz) – jen v prohlížeči
 - **Od 2. 11. 2026 archiv nástroj odmítá** (HTTP 403 podle User-Agentu „rodokmen“), `trebon.py` je odstraněn a brzda
-  skripty na digi.ceskearchivy.cz zastaví. Neobcházej to (jiný User-Agent, vlastní skript). Matriky čti v prohlížeči
-  (nejlépe Playwright) stejně jako u MZA: přiblížit zápis, uložit snímek obrazovky, `vyrez.py`. Tempo aspoň 10 s mezi
-  stránkami, výslovným krokem čekání (SKILL.md, Šetrně k archivům), jen stránky, které čteš, žádní pomocníci; záložku
-  NÁHLEDY (asi 15 miniatur naráz) otevírej jen výjimečně. Bez prohlížeče ať pošle snímky
-  obrazovky uživatel.
+  skripty na digi.ceskearchivy.cz zastaví. Neobcházej to (jiný User-Agent, vlastní skript, `fetch`, dlaždice).
+- **Čtení a obrázek jsou dvě věci.** Hledej a čti v prohlížeči tempem níže; **obrázek do projektu jen vestavěným exportem**
+  (postup níže), nikdy ze snímku obrazovky. Mezi stránkami aspoň 10 s výslovným krokem čekání (SKILL.md, Šetrně k archivům),
+  žádní pomocníci; záložku NÁHLEDY (asi 15 miniatur naráz) otevírej jen výjimečně.
 - **Čti vždy v přiblížení**, z úvodního pohledu (~25 %) se rukopis čte chybně a „v knize nic není“ z něj neplatí. Snímek
   rovnou přiblížený: `https://digi.ceskearchivy.cz/<kniha>/<snímek>/<x>/<y>/<zoom>/0` (x, y = střed pohledu v px, celý
   snímek asi 4550 × 3350; levá strana `…/1300/1000/45/0`, další řady `y` ≈ 2200). Strana 45–55 %, jeden zápis 80–100 %.
   Počkej asi 4 s na doostření. Tuto adresu dej i do `odkaz`.
 - **Tempo: nejvýš jeden snímek (2 pohledy) za ~20 s.** Po osmi pohledech po 4 s přišlo „Příliš mnoho požadavků, varování
   1 z 5“ – co s ním, je v SKILL.md → Šetrně k archivům.
-- **Podmínky archivu (listopad 2026):** při otevření knihy vyskočí „Podmínky použití“ (totéž v Nápovědě, kap. 2,
-  `https://digi.ceskearchivy.cz/help/2`), které upřesňují podmínky využití AI. Správce skillu je vykládá tak, že
-  omezují **stahování snímků** (skripty, dlaždice, `fetch`, export za uživatele), ne čtení v prohlížeči a snímek
-  obrazovky přiblíženého zápisu tempem člověka. Je to výklad, ne svolení archivu: řekni ho uživateli a nech rozhodnout
-  jeho. Okno s podmínkami („Rozumím a přijímám“) odklikne uživatel sám, ne ty. Když nesouhlasí, použij jinou cestu
-  (FamilySearch níže, nebo snímky přečte či vestavěným exportem pro registrované pošle uživatel); nikdy neskonči bez ní.
+- **Podmínky archivu** (Nápověda, kap. 2, `https://digi.ceskearchivy.cz/help/2`, čteno 1. 1. 2027; před prvním exportem
+  v projektu je otevři znovu, mohou se změnit): nástroj AI smí používat prohlížeč snímků, když dodrží omezení rychlosti.
+  Skripty, AI mimo prohlížeč a hromadné stahování jsou zakázané. Kopírovat snímky jde jen vestavěným exportem pro registrované
+  uživatele, po vybraných snímcích a v denním limitu, pro soukromé studium; **rozšiřovat a zveřejňovat se nesmí** (výřezy
+  nepatří na veřejný web). Že na export klikne AI za uživatele, podmínky výslovně neřeší: řekni to uživateli a exportuj,
+  až souhlasí. Okno s podmínkami a přihlášení vyřizuje uživatel sám.
+- **Export v prohlížeči uživatele (výchozí způsob).** Potřebuje Claude in Chrome v Chromu nebo Edge s profilem, kde je
+  uživatel do DigiArchivu přihlášený (ne anonymní okno, ne vestavěný prohlížeč). Jen nálezy pro doklad, nikdy kvůli prohledávání knihy.
+  1. Otevři `https://digi.ceskearchivy.cz/<kniha>/<snímek>` a počkej 20 s.
+  2. Klikni na disketu (Export / tisk) v dolní liště vpravo. Polohu najdi na snímku obrazovky, závisí na velikosti okna.
+  3. Nastav celý snímek, vysoké rozlišení, JPEG. Přečti „Zbývá z denního limitu“.
+  4. Klikni EXPORT a počkej aspoň 40 s. Soubor `export-<kniha>-<snímek>.jpg` přijde do složky stažených souborů; dokud
+     má příponu `.crdownload`, není hotový. Zkopíruj ho do `pracovni/`.
+  5. První snímek zkontroluj (asi 4180 × 3600 px, nahoře přidaný pruh s citací, dole upozornění archivu), teprve pak další.
+  - Mezi exporty **aspoň 1 minuta**, jinak je místo tlačítka odpočet: okno zavři a otevři později znovu. Nejvýš 50 snímků
+    denně (i s těmi, které uloží uživatel) a 50 % knihy.
+  - V jedné dávce `browser_batch` jen jeden export, delší dávka vyprší. Po vypršení nejdřív zkontroluj stažené soubory, export
+    mohl proběhnout. Do okna nepiš text, písmena jsou klávesové zkratky.
+  - Výřez dělej z exportu (`vyrez.py`); pruh s citací posouvá souřadnice, počítej je z exportovaného obrázku.
+  - Při 403, 429, 503 nebo varování hned přestaň (SKILL.md → Šetrně k archivům).
+- **Záloha: export uloží uživatel.** Když rozšíření není, uživatel nesouhlasí nebo export nejde, dej mu seznam: odkaz na snímek,
+  název souboru, co na něm je. Snímky uloží stejným vestavěným exportem do `pracovni/`. Jinak FamilySearch níže.
 - **Jiná cesta: FamilySearch.** Katalog má knihy SOA Třeboň po farách („Czech Republic, <okres>, <fara>, church records“,
   autor „State Regional Archive. Třeboň“), snímky po přihlášení. Svazky s posledním zápisem po ~1925 jsou zamčené
   a dobrovolnické rejstříky DigiArchivu tam nejsou.
@@ -85,8 +100,7 @@ Adresy u nevyzkoušených portálů ověř při prvním použití (portály se m
   a přečti všechny zápisy, které můžeš potřebovat, než přejdeš dál.
 - Prohlížeč je Zoomify v rámci `ram_obsah`. Postup: snímek okna (scale css) → odečti rohy zápisu → úryvek níže
   (browser_evaluate) schová panely Navigátor a Náhledy, přiblíží zápis a vrátí odkaz `/<kniha>/<snímek>/<x>/<y>/<zoom>/0`
-  přímo na zápis (do `odkaz`) → snímek okna v rozlišení zařízení do `pracovni/trebon_<kniha>_<snímek>.png` → `vyrez.py`
-  (ořízni lištu nahoře a dole):
+  přímo na zápis (do `odkaz`) → zápis přečti. Obrázek pro výřez získej exportem výše:
   ```js
   async () => {
     const [x0, y0, x1, y1] = [185, 688, 590, 795];   // rohy zápisu na snímku okna (CSS px)
