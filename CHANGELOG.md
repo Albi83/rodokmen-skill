@@ -1,4 +1,4 @@
-## Nevydáno
+## 0.14.2 – 1. 1. 2027
 
 **Změny**
 - SOA Třeboň: obrázky zápisů získává Claude vestavěným exportem archivu v přihlášeném Chromu nebo Edge (po jednom,
